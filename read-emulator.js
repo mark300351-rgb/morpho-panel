@@ -13,8 +13,8 @@ const MM_DATA_SOURCE = (() => {
   try {
     const q = new URLSearchParams(location.search).get('source');
     if (q === 'read' || q === 'graphql') localStorage.setItem('mm-source', q);
-    return localStorage.getItem('mm-source') || 'graphql';
-  } catch { return 'graphql'; }
+    return localStorage.getItem('mm-source') || 'read';   // 2026-12-04 起默认 Read API；?source=graphql 可临时切回旧接口
+  } catch { return 'read'; }
 })();
 
 // ── 请求：限并发 20 个（Read API 每个 IP 每分钟 750 次），5xx/429 退避重试 ──

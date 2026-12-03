@@ -3852,13 +3852,13 @@ input:focus, select:focus, textarea:focus {
 // ────────────────────────────────────────────
 // Version
 // ────────────────────────────────────────────
-const APP_VERSION = '2.7.3';  // 2026-11-24 — 加入 Read API 数据源（?source=read 打开，默认仍是 GraphQL）；与后端同号
+const APP_VERSION = '2.8.0';  // 2026-12-04 — 默认数据源改为 Read API（?source=graphql 可临时切回）；与后端同号
 // 前后端统一编号、一起升，所以这里就是 APP_VERSION 本身。
 // 顶栏只显示一个版本号；线上后台报的号跟它不一样时，那个号后面加一个 ⚠️，
 // 具体差在哪写在 title 里 —— 不再并排摆两个数字让人猜该看哪个。
 const EXPECTED_WORKER_VERSION = APP_VERSION;
 // 用新数据源（Read API）时版本号后面加「· Read」，一眼看出当前走哪条路
-const mmVersionLabel = () => 'v' + APP_VERSION + (MM_DATA_SOURCE === 'read' ? ' · Read' : '');
+const mmVersionLabel = () => 'v' + APP_VERSION + (MM_DATA_SOURCE === 'graphql' ? ' · GraphQL' : '');
 
 // ────────────────────────────────────────────
 // Constants
@@ -5196,8 +5196,8 @@ const MM_DATA_SOURCE = (() => {
   try {
     const q = new URLSearchParams(location.search).get('source');
     if (q === 'read' || q === 'graphql') localStorage.setItem('mm-source', q);
-    return localStorage.getItem('mm-source') || 'graphql';
-  } catch { return 'graphql'; }
+    return localStorage.getItem('mm-source') || 'read';   // 2026-12-04 起默认 Read API；?source=graphql 可临时切回旧接口
+  } catch { return 'read'; }
 })();
 
 // ── 请求：限并发 20 个（Read API 每个 IP 每分钟 750 次），5xx/429 退避重试 ──
