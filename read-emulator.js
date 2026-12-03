@@ -508,6 +508,39 @@ async function mmUserHistory(wallet, chainId, startTs, endTs, interval) {
   } } };
 }
 
+// ── 某些时刻各金库的份额价格（资产数量 / 原始份额），给时间段收益算期初、期末持有数量用 ──
+// 持仓历史一天一个点（一年回看时一周一个点），取目标时刻前后两点线性插值。
+// 返回 [{ 金库地址小写: 份额价格 }, ...]，与 tsList 一一对应；查不到的金库不出现。
+async function mmSharePricesAt(wallet, tsList) {
+  const lookback = mmLookbackFor(Math.min(...tsList));
+  const rows = [
+    ...(await mmPages(`/v0/vaults-v1/users/${wallet}/positions?active_only=false&limit=100`)).map(p => ['vaults-v1', p]),
+    ...(await mmV2Rows(wallet)).map(p => ['vaults-v2', p]),
+  ];
+  const out = tsList.map(() => ({}));
+  await Promise.all(rows.map(async ([kind, p]) => {
+    try {
+      const v = await mmVaultDetail(kind, p.chain_id, p.vault_address);
+      const dec = (await mmAsset(p.chain_id, v.asset.address)).decimals;
+      const hist = ((await mmRest(`/v0/${kind}/${p.chain_id}:${p.vault_address}/users/${wallet}/position/history?lookback=${lookback}`)).data || [])
+        // 份额只剩零头时资产会记成 0，这种点算不出份额价格，去掉
+        .filter(r => Number(r.shares) > 0 && Number(r.assets) > 0)
+        .map(r => ({ ts: r.timestamp, pps: mmUnits(r.assets, dec) / Number(r.shares) }))
+        .sort((a, b) => a.ts - b.ts);
+      if (!hist.length) return;
+      tsList.forEach((ts, i) => {
+        const after = hist.findIndex(h => h.ts >= ts);
+        let pps;
+        if (after === -1) pps = hist[hist.length - 1].pps;
+        else if (after === 0) pps = hist[0].pps;
+        else { const a = hist[after - 1], b = hist[after]; pps = a.pps + (b.pps - a.pps) * (ts - a.ts) / (b.ts - a.ts); }
+        out[i][p.vault_address.toLowerCase()] = pps;
+      });
+    } catch (e) { console.warn(`[pps] ${p.vault_address}: ${e.message}`); }
+  }));
+  return out;
+}
+
 // ── 交易流水：逐个金库取（包括已全部取出的金库），一次返回全部，翻页请求返回空 ──
 async function mmActivity(kind, cid, vaultAddr, wallet) {
   const out = []; let cursor = null;

@@ -5691,6 +5691,39 @@ async function mmUserHistory(wallet, chainId, startTs, endTs, interval) {
   } } };
 }
 
+// ── 某些时刻各金库的份额价格（资产数量 / 原始份额），给时间段收益算期初、期末持有数量用 ──
+// 持仓历史一天一个点（一年回看时一周一个点），取目标时刻前后两点线性插值。
+// 返回 [{ 金库地址小写: 份额价格 }, ...]，与 tsList 一一对应；查不到的金库不出现。
+async function mmSharePricesAt(wallet, tsList) {
+  const lookback = mmLookbackFor(Math.min(...tsList));
+  const rows = [
+    ...(await mmPages(`/v0/vaults-v1/users/${wallet}/positions?active_only=false&limit=100`)).map(p => ['vaults-v1', p]),
+    ...(await mmV2Rows(wallet)).map(p => ['vaults-v2', p]),
+  ];
+  const out = tsList.map(() => ({}));
+  await Promise.all(rows.map(async ([kind, p]) => {
+    try {
+      const v = await mmVaultDetail(kind, p.chain_id, p.vault_address);
+      const dec = (await mmAsset(p.chain_id, v.asset.address)).decimals;
+      const hist = ((await mmRest(`/v0/${kind}/${p.chain_id}:${p.vault_address}/users/${wallet}/position/history?lookback=${lookback}`)).data || [])
+        // 份额只剩零头时资产会记成 0，这种点算不出份额价格，去掉
+        .filter(r => Number(r.shares) > 0 && Number(r.assets) > 0)
+        .map(r => ({ ts: r.timestamp, pps: mmUnits(r.assets, dec) / Number(r.shares) }))
+        .sort((a, b) => a.ts - b.ts);
+      if (!hist.length) return;
+      tsList.forEach((ts, i) => {
+        const after = hist.findIndex(h => h.ts >= ts);
+        let pps;
+        if (after === -1) pps = hist[hist.length - 1].pps;
+        else if (after === 0) pps = hist[0].pps;
+        else { const a = hist[after - 1], b = hist[after]; pps = a.pps + (b.pps - a.pps) * (ts - a.ts) / (b.ts - a.ts); }
+        out[i][p.vault_address.toLowerCase()] = pps;
+      });
+    } catch (e) { console.warn(`[pps] ${p.vault_address}: ${e.message}`); }
+  }));
+  return out;
+}
+
 // ── 交易流水：逐个金库取（包括已全部取出的金库），一次返回全部，翻页请求返回空 ──
 async function mmActivity(kind, cid, vaultAddr, wallet) {
   const out = []; let cursor = null;
@@ -10211,6 +10244,13 @@ function computePnl(filteredTxs, allTxs, currentPositions, range, historySnapsho
   const { startTs, endsInPast } = computeWindowTs(range);
   const cutoffMs = startTs * 1000;
 
+  // 有各金库的份额价格时（Read API 数据源），按金库逐个算，口径与「全部期间」一致：
+  // 用资产数量计算、按当前价格折美元（不含币价涨跌），期初之前累积的收益不算进本区间。
+  if (historySnapshot?.ppsAtStart) {
+    return computePnlPeriodByVault(filteredTxs, allTxs, cutoffMs, historySnapshot, endsInPast,
+      currentUnderlyingByVault, currentPriceByVault, totalCurrentVal);
+  }
+
   // Period deposits/withdrawals (already in historical USD via normaliseTx)
   const periodDeposited = filteredTxs.filter(t => t.type === 'deposit') .reduce((s, t) => s + t.assetsUsd, 0);
   const periodWithdrawn = filteredTxs.filter(t => t.type === 'withdraw').reduce((s, t) => s + t.assetsUsd, 0);
@@ -10294,6 +10334,43 @@ function pnlBookApply(books, tx) {
   b.shares = Math.max(0, b.shares - sh);
   if (b.shares <= 0 && sh > 0) b.cost = 0;   // 份额取完，本金归零
   return yieldPart;
+}
+
+// 时间段收益（按金库）。
+// 期初：份额由期初前的交易算出，期初数量 = 份额 × 期初份额价格，并把它当作本区间的本金，
+//       这样期初之前累积、在区间内才提走的收益不会算成本区间的已实现收益。
+// 区间内：逐笔按「收益先出、本金后出」处理存取（pnlBookApply）。
+// 期末：当前持有数量；自定义区间结束在过去时，用期末份额 × 期末份额价格。
+// 区间收益 = 期末 − 期初 − 存入 + 取出（资产数量），按当前价格折美元，不含币价涨跌。
+function computePnlPeriodByVault(filteredTxs, allTxs, cutoffMs, hs, endsInPast, currentU, currentPx, totalCurrentVal) {
+  const books = {};
+  for (const tx of allTxs.filter(t => t.ts * 1000 < cutoffMs).sort((a, b) => a.ts - b.ts)) pnlBookApply(books, tx);
+  let startValue = 0;
+  for (const [a, b] of Object.entries(books)) {
+    const pps = hs.ppsAtStart[a];
+    if (pps != null) b.cost = b.shares * pps;          // 期初持有数量作为本区间本金
+    startValue += b.cost * (currentPx[a] ?? 1);
+  }
+  let realised = 0, deposited = 0, withdrawn = 0;
+  for (const tx of [...filteredTxs].sort((a, b) => a.ts - b.ts)) {
+    const a = tx.vaultAddress.toLowerCase();
+    if (tx.type === 'deposit') deposited += tx.assetsUsd; else withdrawn += tx.assetsUsd;
+    realised += pnlBookApply(books, tx) * (currentPx[a] ?? 1);
+  }
+  let unrealised = 0, endValue = 0;
+  for (const [a, b] of Object.entries(books)) {
+    const endU = endsInPast ? b.shares * (hs.ppsAtEnd?.[a] ?? 0) : (currentU[a] || 0);
+    unrealised += (endU - b.cost) * (currentPx[a] ?? 1);
+    endValue += endU * (currentPx[a] ?? 1);
+  }
+  const total = realised + unrealised;
+  return {
+    totalDeposited: deposited, totalWithdrawn: withdrawn, netFlow: deposited - withdrawn,
+    realisedPnl: realised, unrealisedPnl: unrealised, totalPnl: total,
+    roi: startValue + deposited > 0 ? total / (startValue + deposited) * 100 : 0,
+    totalCurrentVal: endsInPast ? endValue : totalCurrentVal, startValue,
+    isPeriod: true, fallbackToApy: false,
+  };
 }
 
 /**
@@ -10390,6 +10467,12 @@ async function renderPnlContent() {
       }
       try {
         historySnapshot = await fetchUserHistory(APP.wallet, chains, startTs, endTs);
+        // Read API 有各金库的份额价格：按金库算区间收益（不含币价涨跌，见 computePnlPeriodByVault）
+        if (MM_DATA_SOURCE === 'read' && historySnapshot) {
+          const { endsInPast } = computeWindowTs(PNL_STATE.range);
+          const [ppsAtStart, ppsAtEnd] = await mmSharePricesAt(APP.wallet, endsInPast ? [startTs, endTs] : [startTs]);
+          historySnapshot = { ...historySnapshot, ppsAtStart, ppsAtEnd };
+        }
       } catch (err) {
         console.warn('[PnL] history fetch failed, falling back to APY estimate:', err.message);
       }
