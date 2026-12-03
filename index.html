@@ -5284,7 +5284,7 @@ async function mmCuratorItems(curatorAddr) {
   const a = curatorAddr.toLowerCase();
   return (await mmCurators())
     .filter(c => (c.addresses || []).some(x => (x.curator_address || '').toLowerCase() === a))
-    .map(c => ({ name: c.name, verified: !!c.verified }));
+    .map(c => ({ name: c.name, verified: !!c.verified, image: c.image_url || null }));
 }
 
 // ── Merkl 奖励（按 Morpho 官方做法：只算正在进行、直接针对这个金库的活动）──
@@ -5498,7 +5498,11 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
     full(() => mmMemo(`v2apy:${id}`, 5 * MM_MIN, async () => (await mmRest(`/v1/vaults-v2/${id}/apy-averages?lookback=six_hours`)).data?.apy ?? null)),
     mmChain(cid),
     light ? [] : mmRewards(cid, addr),
-    detailP.then(v => mmCuratorItems(v.curator)),
+    // 管理人列表还带图片，用作金库标志（GraphQL 的 metadata.image 也是按管理人给的）；管理人对不上时再用 owner 找
+    detailP.then(async v => {
+      const items = await mmCuratorItems(v.curator);
+      return items.length ? items : (await mmCuratorItems(v.owner)).map(c => ({ ...c, ownerOnly: true }));
+    }),
     full(() => mmMemo(`v2st:${id}`, MM_MIN, async () => (await mmRest(`/v1/vaults-v2/${id}/state`)).data)),
     full(() => mmMemo(`v2wo:${id}`, MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/withdrawal-options`)).data)),
     full(() => mmMemo(`v2se:${id}`, 10 * MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/sentinels`)).data || [])),
@@ -5515,10 +5519,10 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
     // Read API 给的是每秒费率，换算成年化小数，与 GraphQL 一致
     managementFee: mmWad(vault.management_fee_wad) * 31_536_000,
     maxRate: vault.max_rate_per_second_wad ?? null,
-    warnings: [], metadata: { description: null, image: null },
+    warnings: [], metadata: { description: null, image: curators.find(c => c.image)?.image || null },
     owner: vault.owner ? { address: vault.owner } : null,
     curator: vault.curator ? { address: vault.curator } : null,
-    curators: { items: curators },
+    curators: { items: curators.filter(c => !c.ownerOnly) },
     allocators: [], sentinels: [],
     timelocks: (vault.governance?.timelocks || []).map(t => ({
       functionName: t.function_name, duration: Number(t.timelock_seconds),
