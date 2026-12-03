@@ -10072,6 +10072,7 @@ function normaliseTx(v1Raw, v2Raw, userAddress) {
       chainNetwork: v.chain?.network || '',
       chainId:      v.chain?.id || 0,
       assetsRaw:    rawAssets,
+      sharesRaw:    String(tx.shares || '0'),
       assetsUsd:    underlying * priceUsd,
       hash:         tx.txHash,
       isV2:         false,
@@ -10103,6 +10104,7 @@ function normaliseTx(v1Raw, v2Raw, userAddress) {
       chainNetwork: tx.vault?.chain?.network || '',
       chainId:      tx.vault?.chain?.id      || 0,
       assetsRaw:    rawAssets,
+      sharesRaw:    String(tx.shares || '0'),
       assetsUsd:    underlying * priceUsd,
       hash: tx.txHash,
       isV2: true,
@@ -10161,7 +10163,7 @@ function computeWindowTs(range) {
 /**
  * Compute P&L summary from transactions.
  *
- * For "ALL": underlying-based FIFO cost-basis. Realised + unrealised yield
+ * For "ALL": share-based average cost (see pnlBookApply). Realised + unrealised yield
  * are computed in underlying tokens, then valued at the *current* per-vault
  * asset price. For stable vaults this is identical to USD-based FIFO; for
  * WETH/wstETH/etc. it strips out price appreciation so the number reflects
@@ -10180,7 +10182,7 @@ function computeWindowTs(range) {
  * @param {Object} [historySnapshot] - result from fetchUserHistory (period ranges only)
  */
 function computePnl(filteredTxs, allTxs, currentPositions, range, historySnapshot) {
-  // Build per-vault current value + price + underlying (for underlying-based FIFO)
+  // Build per-vault current value + price + underlying (for the share-based cost basis)
   const currentVal              = {};
   const currentPriceByVault     = {};
   const currentUnderlyingByVault = {};
@@ -10200,7 +10202,7 @@ function computePnl(filteredTxs, allTxs, currentPositions, range, historySnapsho
   }
   const totalCurrentVal = Object.values(currentVal).reduce((s, v) => s + v, 0);
 
-  // ── ALL time: underlying-based FIFO ──
+  // ── ALL time: share-based average cost ──
   if (range === 'ALL' || !allTxs) {
     return computePnlFIFO(filteredTxs, currentUnderlyingByVault, currentPriceByVault, totalCurrentVal);
   }
@@ -10245,44 +10247,14 @@ function computePnl(filteredTxs, allTxs, currentPositions, range, historySnapsho
     periodPnl = (startValue + periodDeposited) * avgApy * days / 365;
   }
 
-  // Realised P&L within the period — underlying-based FIFO.
-  // Build per-vault queue from pre-cutoff txs (in underlying), then consume
-  // through period txs and accumulate yield = (withdraw_underlying − cost_basis_underlying)
-  // valued at the vault's CURRENT asset price.
+  // 区间内的已实现收益：先用区间开始前的交易建好各金库的份额与成本，
+  // 再逐笔处理区间内的交易（按份额平均成本，见 pnlBookApply），按当前价格折成美元。
   let periodRealisedPnl = 0;
-  const preChron = [...allTxs.filter(tx => tx.ts * 1000 < cutoffMs)].sort((a, b) => a.ts - b.ts);
-  const preQueues = {};
-  for (const tx of preChron) {
-    const addr = tx.vaultAddress.toLowerCase();
-    const u = parseFloat(tx.assetsRaw) / Math.pow(10, tx.decimals);
-    if (!preQueues[addr]) preQueues[addr] = [];
-    if (tx.type === 'deposit') preQueues[addr].push({ remaining: u });
-    else {
-      let toConsume = u; const q = preQueues[addr];
-      while (toConsume > 0 && q.length > 0) {
-        const take = Math.min(q[0].remaining, toConsume);
-        q[0].remaining -= take; toConsume -= take;
-        if (q[0].remaining <= 0) q.shift();
-      }
-    }
-  }
-  const periodQueues = JSON.parse(JSON.stringify(preQueues));
-  const periodChron = [...filteredTxs].sort((a, b) => a.ts - b.ts);
-  for (const tx of periodChron) {
-    const addr = tx.vaultAddress.toLowerCase();
-    const u = parseFloat(tx.assetsRaw) / Math.pow(10, tx.decimals);
-    if (!periodQueues[addr]) periodQueues[addr] = [];
-    if (tx.type === 'deposit') periodQueues[addr].push({ remaining: u });
-    else {
-      let toConsume = u, costBasisU = 0; const q = periodQueues[addr];
-      while (toConsume > 0 && q.length > 0) {
-        const take = Math.min(q[0].remaining, toConsume);
-        costBasisU += take; q[0].remaining -= take; toConsume -= take;
-        if (q[0].remaining <= 0) q.shift();
-      }
-      const px = currentPriceByVault[addr] ?? 1;
-      periodRealisedPnl += (u - costBasisU) * px;
-    }
+  const periodBooks = {};
+  for (const tx of [...allTxs.filter(tx => tx.ts * 1000 < cutoffMs)].sort((a, b) => a.ts - b.ts)) pnlBookApply(periodBooks, tx);
+  for (const tx of [...filteredTxs].sort((a, b) => a.ts - b.ts)) {
+    const yieldU = pnlBookApply(periodBooks, tx);
+    periodRealisedPnl += yieldU * (currentPriceByVault[tx.vaultAddress.toLowerCase()] ?? 1);
   }
   const periodUnrealisedPnl = periodPnl - periodRealisedPnl;
   const roi = startValue + periodDeposited > 0
@@ -10303,47 +10275,51 @@ function computePnl(filteredTxs, allTxs, currentPositions, range, historySnapsho
   };
 }
 
+// 按份额的平均成本记账（2026-12-04 起）。存入：份额和成本（资产数量）同时增加。
+// 取出：按「取出份额 / 持有份额」的比例结转成本，取出数量减去结转成本就是这次实现的收益。
+// 旧做法按资产数量 FIFO，取出先当本金，取出总额没超过存入总额前收益一律算「在存」；
+// 进出频繁的金库会把几个月的收益堆在「在存收益」里（例：sky.money USDT 累计进出 230 万，
+// 持仓 1.55 万里有 1.25 万被算成在存收益）。没有份额数据的交易按资产比例结转。
+// 返回值是这次实现的收益（资产数量）；存入返回 0。
+function pnlBookApply(books, tx) {
+  const a = tx.vaultAddress.toLowerCase();
+  const b = books[a] || (books[a] = { shares: 0, cost: 0 });
+  const u = parseFloat(tx.assetsRaw) / Math.pow(10, tx.decimals);
+  const sh = parseFloat(tx.sharesRaw || '0') || 0;
+  if (tx.type === 'deposit') { b.shares += sh; b.cost += u; return 0; }
+  const frac = b.shares > 0 && sh > 0 ? Math.min(1, sh / b.shares)
+             : b.cost > 0 ? Math.min(1, u / b.cost) : 1;
+  const costOut = b.cost * frac;
+  if (frac >= 1) { b.shares = 0; b.cost = 0; }
+  else { b.shares -= sh; b.cost -= costOut; }
+  return u - costOut;
+}
+
 /**
- * Underlying-based FIFO P&L (used for ALL time range).
- * Identical to USD-based FIFO for stable vaults; for non-stable vaults
- * (WETH/wstETH/etc.) it separates vault yield from token price appreciation.
- *
- * @param {Object} currentUnderlyingByVault  - vault → current underlying amount
- * @param {Object} currentPriceByVault       - vault → current asset USD price
+ * 全部期间的收益（按份额平均成本）。按资产数量计算再用当前价格折算，
+ * 对 WETH 等非稳定币金库可以把金库收益和币价涨跌分开。
+ * @param {Object} currentUnderlyingByVault  - 金库 → 当前持有的资产数量
+ * @param {Object} currentPriceByVault       - 金库 → 当前资产价格（美元）
  */
 function computePnlFIFO(txs, currentUnderlyingByVault, currentPriceByVault, totalCurrentVal) {
-  const queues = {}; // vault → [{ remaining (underlying) }]
+  const books = {}; // vault → { shares, cost（资产数量） }
   let totalDeposited = 0, totalWithdrawn = 0;
   let realisedYieldUsd = 0;
   const chrono = [...txs].sort((a, b) => a.ts - b.ts);
 
   for (const tx of chrono) {
-    const addr = tx.vaultAddress.toLowerCase();
-    const u = parseFloat(tx.assetsRaw) / Math.pow(10, tx.decimals);
-    if (!queues[addr]) queues[addr] = [];
-    if (tx.type === 'deposit') {
-      totalDeposited += tx.assetsUsd;
-      queues[addr].push({ remaining: u });
-    } else {
-      totalWithdrawn += tx.assetsUsd;
-      let toConsume = u, costBasisU = 0; const q = queues[addr];
-      while (toConsume > 0 && q.length > 0) {
-        const take = Math.min(q[0].remaining, toConsume);
-        costBasisU += take; q[0].remaining -= take; toConsume -= take;
-        if (q[0].remaining <= 0) q.shift();
-      }
-      const px = currentPriceByVault[addr] ?? 1;
-      realisedYieldUsd += (u - costBasisU) * px;
-    }
+    if (tx.type === 'deposit') totalDeposited += tx.assetsUsd;
+    else totalWithdrawn += tx.assetsUsd;
+    const yieldU = pnlBookApply(books, tx);
+    realisedYieldUsd += yieldU * (currentPriceByVault[tx.vaultAddress.toLowerCase()] ?? 1);
   }
 
-  // Unrealised yield = (current underlying − remaining cost basis underlying) × current price
+  // 在存收益 = 当前持有数量 − 剩余成本，按当前价格折算
   let unrealisedYieldUsd = 0;
-  for (const addr of Object.keys(queues)) {
-    const remainingCost = queues[addr].reduce((s, d) => s + d.remaining, 0);
+  for (const addr of Object.keys(books)) {
     const currentU = currentUnderlyingByVault[addr] || 0;
     const px = currentPriceByVault[addr] ?? 1;
-    unrealisedYieldUsd += (currentU - remainingCost) * px;
+    unrealisedYieldUsd += (currentU - books[addr].cost) * px;
   }
 
   const totalPnl = realisedYieldUsd + unrealisedYieldUsd;
@@ -10393,7 +10369,7 @@ async function renderPnlContent() {
 
   // For period ranges, fetch the wallet's real historical USD value series
   // from User.historicalState — this is what anchors startValue / endValue.
-  // ALL-time range uses underlying-based FIFO and needs no history fetch.
+  // ALL-time range uses the share-based cost basis and needs no history fetch.
   let historySnapshot = null;
   if (PNL_STATE.range !== 'ALL' && APP.wallet) {
     const chains = userChains();
