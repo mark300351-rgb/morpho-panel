@@ -3852,29 +3852,20 @@ input:focus, select:focus, textarea:focus {
 // ────────────────────────────────────────────
 // Version
 // ────────────────────────────────────────────
-const APP_VERSION = '2.8.0';  // 2026-12-04 — 默认数据源改为 Read API（?source=graphql 可临时切回）；与后端同号
+const APP_VERSION = '3.0.0';  // 2026-12-04 — 删除 GraphQL 请求、跨域代理与 ?source 开关，只用 Read API；与后端同号
 // 前后端统一编号、一起升，所以这里就是 APP_VERSION 本身。
 // 顶栏只显示一个版本号；线上后台报的号跟它不一样时，那个号后面加一个 ⚠️，
 // 具体差在哪写在 title 里 —— 不再并排摆两个数字让人猜该看哪个。
 const EXPECTED_WORKER_VERSION = APP_VERSION;
 // 用新数据源（Read API）时版本号后面加「· Read」，一眼看出当前走哪条路
-const mmVersionLabel = () => 'v' + APP_VERSION + (MM_DATA_SOURCE === 'graphql' ? ' · GraphQL' : '');
+const mmVersionLabel = () => 'v' + APP_VERSION;
 
 // ────────────────────────────────────────────
 // Constants
 // ────────────────────────────────────────────
-// F5 — route Morpho queries through our own Cloudflare Worker rather than
-// hitting api.morpho.org directly. Eliminates dependence on third-party
-// CORS proxies (corsproxy.io / proxy.cors.sh / crossorigin.me) which were
-// flaky and rate-limited. The Worker proxy serves the same JSON response
-// with proper CORS headers and adds no measurable latency (sub-50ms).
-// The third-party CORS_PROXIES list below is kept as belt-and-suspenders:
-// if our Worker is ever down, _doFetch will still try those as fallback.
-const MORPHO_UPSTREAM = 'https://api.morpho.org/graphql'; // canonical source
 // Worker 基址只在这里写一次。之前散在 4 处字面量里（proxy / health / BGM /
 // CORS 指引文案），换域名会漏改。
 const WORKER_BASE     = 'https://morpho-monitor.markli-mcgrp.workers.dev';
-const MORPHO_API      = WORKER_BASE + '/api/morpho-proxy';
 
 // 风险五档：UI 信号色，必须跟主题走（图表分类色见 ALLOC_COLORS，那个才该写死）
 const RISK_COLORS = ['var(--green)','var(--green)','var(--yellow)','var(--orange)','var(--red)'];
@@ -4809,192 +4800,17 @@ function loadSettings() {
 }
 
 // ────────────────────────────────────────────
-// GraphQL Queries
+// 查询名：gql() 按名字分发给 Read API 适配层（readGql），只剩名字，不再有 GraphQL 查询文本
 // ────────────────────────────────────────────
-const VAULT_POSITIONS_QUERY = `
-query GetUserVaultPositions($address: String!) {
-  vaultPositions(
-    where: { userAddress_in: [$address] }
-    first: 100
-  ) {
-    items {
-      state {
-        assets
-        assetsUsd
-        shares
-      }
-      vault {
-        address
-        name
-        symbol
-        chain { id network }
-        asset { address symbol name decimals price { usd } }
-        liquidity { underlying usd }
-        state {
-          netApy
-          totalAssetsUsd
-          fee
-          netApyExcludingRewards
-          curator
-          allRewards { asset { symbol } supplyApr }
-          allocation {
-            market {
-              marketId
-              lltv
-              loanAsset { symbol }
-              collateralAsset { symbol }
-              state { utilization supplyApy borrowApy liquidityAssetsUsd }
-            }
-            supplyAssetsUsd
-            supplyCap
-            supplyCapUsd
-            supplyQueueIndex
-          }
-        }
-        warnings { type level }
-        metadata { description }
-      }
-    }
-  }
-}`;
+const VAULT_POSITIONS_QUERY = `query GetUserVaultPositions`;
 
-const MARKET_POSITIONS_QUERY = `
-query GetUserMarketPositions($address: String!) {
-  marketPositions(
-    where: { userAddress_in: [$address] }
-    first: 100
-  ) {
-    items {
-      healthFactor
-      state {
-        supplyShares
-        supplyAssets
-        supplyAssetsUsd
-        borrowShares
-        borrowAssets
-        borrowAssetsUsd
-        collateral
-        collateralUsd
-      }
-      market {
-        marketId
-        lltv
-        loanAsset { address symbol name decimals price { usd } }
-        collateralAsset { address symbol name decimals price { usd } }
-        chain { id network }
-        state {
-          supplyApy
-          borrowApy
-          utilization
-          supplyAssetsUsd
-          borrowAssetsUsd
-          liquidityAssetsUsd
-        }
-        warnings { type level }
-      }
-    }
-  }
-}`;
+const MARKET_POSITIONS_QUERY = `query GetUserMarketPositions`;
 
-// Morpho V2: query each chain separately to avoid NOT_FOUND errors when user
-// has no activity on a given chain. Use Promise.allSettled so one chain failing
-// doesn't break the others.
-// V2 position query — VaultV2 does NOT have `allocations` field directly.
-// Market exposure data is fetched separately via VAULT_V2_ALLOCATIONS_QUERY.
-const VAULT_V2_CHAIN_QUERY = `
-query GetUserVaultV2Positions($address: String!, $chainId: Int!) {
-  userByAddress(address: $address, chainId: $chainId) {
-    vaultV2Positions {
-      shares
-      assets
-      assetsUsd
-      pnlUsd
-      roe
-      vault {
-        address
-        name
-        symbol
-        chain { id network }
-        asset { address symbol name decimals }
-        netApy
-        netApyExcludingRewards
-        avgNetApy
-        totalAssetsUsd
-        liquidityUsd
-        idleAssetsUsd
-        forceDeallocatableLiquidityUsd
-        sharePrice
-        performanceFee
-        managementFee
-        maxRate
-        warnings { type level }
-        metadata { description image }
-        # Sprint 2.1 — governance surface (Sprint 2.3 renders these in the
-        # collapsible .vault-governance drawer; Sprint 2.4 uses the earliest
-        # non-abdicated pendingConfigs.validAt for the ⏳ T-Xd chip).
-        owner { address }
-        curator { address }
-        curators(first: 5) { items { name verified } }
-        allocators { allocator { address } }
-        sentinels { sentinel { address } }
-        timelocks { functionName duration abdicatedAt }
-        listingHistory { action timestamp }
-        pendingConfigs(first: 20) {
-          items { validAt functionName txHash }
-        }
-      }
-    }
-  }
-}`;
+// V2 持仓按链分别取（Promise.allSettled，一条链失败不影响其他链）；市场分配另取，见 VAULT_V2_ALLOCATIONS_QUERY
+const VAULT_V2_CHAIN_QUERY = `query GetUserVaultV2Positions`;
 
-// V2 vault allocations query — fetched separately per vault via vaultV2ByAddress.
-// Handles all adapter types: MetaMorpho, MorphoMarketV1, MorphoVaultV2.
-const VAULT_V2_ALLOCATIONS_QUERY = `
-query GetV2VaultAllocations($address: String!, $chainId: Int!) {
-  vaultV2ByAddress(address: $address, chainId: $chainId) {
-    adapters {
-      items {
-        assetsUsd
-        type
-        ... on MorphoMarketV1Adapter {
-          positions(first: 20) {
-            items {
-              state { supplyAssetsUsd }
-              market {
-                lltv
-                loanAsset { symbol }
-                collateralAsset { symbol }
-                state { utilization supplyApy borrowApy liquidityAssetsUsd }
-              }
-            }
-          }
-        }
-        ... on MetaMorphoAdapter {
-          metaMorpho {
-            state {
-              allocation {
-                supplyAssetsUsd
-                market {
-                  lltv
-                  loanAsset { symbol }
-                  collateralAsset { symbol }
-                  state { utilization supplyApy borrowApy liquidityAssetsUsd }
-                }
-              }
-            }
-          }
-        }
-        ... on MorphoVaultV2Adapter {
-          innerVault {
-            address
-            name
-            totalAssetsUsd
-          }
-        }
-      }
-    }
-  }
-}`;
+// V2 金库的市场分配，逐个金库取；适配器类型：MetaMorpho、MorphoMarketV1、MorphoVaultV2
+const VAULT_V2_ALLOCATIONS_QUERY = `query GetV2VaultAllocations`;
 
 // Helper: fetch allocations for a single V2 vault, flatten all adapter types into a unified list
 async function fetchV2VaultAllocations(vaultAddress, chainId) {
@@ -5091,114 +4907,21 @@ async function fetchV2Positions(address) {
   return rawPositions;
 }
 
-const VAULTS_QUERY = `
-query GetVaults {
-  vaults(
-    first: 60
-    orderBy: TotalAssetsUsd
-    orderDirection: Desc
-    where: { listed: true }
-  ) {
-    items {
-      address
-      name
-      symbol
-      chain { id network }
-      asset { address symbol decimals price { usd } }
-      liquidity { underlying usd }
-      state {
-        netApy
-        totalAssetsUsd
-        fee
-        netApyExcludingRewards
-        curator
-        allRewards { asset { symbol } supplyApr }
-        allocation {
-          market {
-            marketId
-            lltv
-            loanAsset { symbol }
-            collateralAsset { symbol }
-            state { utilization supplyApy borrowApy liquidityAssetsUsd }
-          }
-          supplyAssetsUsd
-          supplyQueueIndex
-        }
-      }
-      warnings { type level }
-    }
-  }
-}`;
+const VAULTS_QUERY = `query GetVaults`;
 
 // ────────────────────────────────────────────
 // CORS-aware fetch with automatic proxy fallback
 // When opened as file://, browsers block null→https requests.
 // We try: direct → corsproxy.io → allorigins (POST via GET+body encoding)
 // ────────────────────────────────────────────
-let _proxyMode = 'auto'; // 'auto'|'direct'|'proxy0'|'proxy1'|'proxy2'
-let _proxyResolved = false;
-
-// Public CORS proxies that support POST (browser-invoked, not curl)
-const CORS_PROXIES = [
-  // corsproxy.io — Cloudflare-challenged for curl but works from browsers
-  async (body, headers) => {
-    const url = `https://corsproxy.io/?${encodeURIComponent(MORPHO_UPSTREAM)}`;
-    return fetch(url, { method: 'POST', headers, body });
-  },
-  // proxy.cors.sh — another browser-friendly proxy
-  async (body, headers) => {
-    return fetch(`https://proxy.cors.sh/${MORPHO_UPSTREAM}`, {
-      method: 'POST',
-      headers: { ...headers, 'x-cors-api-key': 'temp_free' },
-      body,
-    });
-  },
-  // crossorigin.me — simple prefix proxy
-  async (body, headers) => {
-    return fetch(`https://crossorigin.me/${MORPHO_UPSTREAM}`, {
-      method: 'POST', headers, body,
-    });
-  },
-];
-
-function setProxyMode(mode) {
-  _proxyMode = mode;
-  _proxyResolved = mode !== 'auto';
-  updateConnectStatus(mode);
-}
-
-function updateConnectStatus(mode) {
-  const el = document.getElementById('connect-mode');
-  if (!el) return;
-  if (mode === 'direct') {
-    el.innerHTML = `<span style="color:var(--green)">⚡ ${t('netDirect')}</span>`;
-  } else if (mode.startsWith('proxy')) {
-    const idx = parseInt(mode.replace('proxy', ''));
-    const names = ['corsproxy.io', 'proxy.cors.sh', 'crossorigin.me'];
-    el.innerHTML = `<span style="color:var(--yellow)">🔄 ${t('netProxy')} (${names[idx] || 'proxy'})</span>`;
-  } else {
-    el.innerHTML = `<span style="color:var(--text-3)">${t('tgConnecting')}</span>`;
-  }
-}
-
 // ═══ READ-EMULATOR START ═══════════════════════════════════════════
-// Morpho GraphQL 将于 2027-01-25 下线。这一段让 gql() 在「新数据源」下改用
-// Read API（REST）+ Merkl 取数，并按查询名拼回原来 GraphQL 的返回格式。
-// 页面其余代码一行不改。字段对照与口径差异见 vault「Morpho API 迁移方案.md」。
-//
-// 开关：网址加 ?source=read 打开（记在本机），?source=graphql 关闭。
+// 这一层用 Read API（REST）+ Merkl 取数，并按查询名拼成页面原来使用的数据格式（沿用 GraphQL 时期的字段名），
+// 页面其余代码不用改。GraphQL 2027-01-25 下线，2026-12-04 起前端只用这一层（字段对照见 vault「Morpho API 迁移方案.md」）。
 // 不认识的查询直接报错，不会悄悄返回空数据。
 // 本文件是源码；index.html 里 READ-EMULATOR START/END 之间是它的拷贝，改这里后运行 build-inline.sh 同步。
 
 const MM_READ_API = 'https://api.morpho.org';
 const MM_MERKL_API = 'https://api.merkl.xyz';
-const MM_DATA_SOURCE = (() => {
-  try {
-    const q = new URLSearchParams(location.search).get('source');
-    if (q === 'read' || q === 'graphql') localStorage.setItem('mm-source', q);
-    return localStorage.getItem('mm-source') || 'read';   // 2026-12-04 起默认 Read API；?source=graphql 可临时切回旧接口
-  } catch { return 'read'; }
-})();
 
 // ── 请求：限并发 20 个（Read API 每个 IP 每分钟 750 次），5xx/429 退避重试 ──
 let _mmActive = 0; const _mmQueue = [];
@@ -5779,73 +5502,10 @@ async function readGql(query, v = {}) {
 }
 // ═══ READ-EMULATOR END ═════════════════════════════════════════════
 
+// 所有取数都经这里：按查询名（如 GetUserVaultPositions）分发到 Read API 适配层（readGql）。
+// GraphQL 2027-01-25 下线，2026-12-04 起前端只用 Read API；各 *_QUERY 常量只剩查询名。
 async function gql(query, variables = {}) {
-  if (MM_DATA_SOURCE === 'read') return readGql(query, variables);   // 新数据源：Read API
-  const body = JSON.stringify({ query, variables });
-  // 2026-08 CORS fix: dropped `Accept: application/json`. It's redundant
-  // (server always responds application/json) AND triggers a stricter CORS
-  // preflight — Chrome that had cached the old worker's `Allow-Headers:
-  // Content-Type` (without Accept) would silently drop the request until
-  // that cache expired (~2h). Removing Accept both sidesteps the cache
-  // mismatch and requires one fewer header to negotiate.
-  const headers = { 'Content-Type': 'application/json' };
-
-  // If we already know which method works, use it directly
-  if (_proxyResolved) {
-    return await _doFetch(_proxyMode, body, headers);
-  }
-
-  // Auto-detect: try direct first, then proxies
-  // Try direct
-  try {
-    const data = await _doFetch('direct', body, headers);
-    setProxyMode('direct');
-    return data;
-  } catch (err) {
-    if (!isNetworkOrCorsError(err)) throw err;
-    console.warn('Direct fetch failed (likely CORS/file://):', err.message);
-  }
-
-  // Try each proxy
-  for (let i = 0; i < CORS_PROXIES.length; i++) {
-    try {
-      const data = await _doFetch(`proxy${i}`, body, headers);
-      setProxyMode(`proxy${i}`);
-      showToast('info', t('toastProxySwitched', { name: ['corsproxy.io','proxy.cors.sh','crossorigin.me'][i] }));
-      return data;
-    } catch (pErr) {
-      console.warn(`Proxy ${i} failed:`, pErr.message);
-    }
-  }
-
-  // All failed — throw with detailed guide
-  throw new Error('CORS_ALL_FAILED');
-}
-
-async function _doFetch(mode, body, headers, retries = 2) {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    let resp;
-    try {
-      if (mode === 'direct') {
-        resp = await fetch(MORPHO_API, { method: 'POST', headers, body });
-      } else {
-        const idx = parseInt(mode.replace('proxy', ''));
-        resp = await CORS_PROXIES[idx](body, headers);
-      }
-    } catch (e) {
-      if (attempt < retries) { await new Promise(r => setTimeout(r, 1500 * (attempt + 1))); continue; }
-      throw e;
-    }
-    // Retry on server errors (502/503/504)
-    if (resp.status >= 502 && resp.status <= 504 && attempt < retries) {
-      await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
-      continue;
-    }
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const json = await resp.json();
-    if (json.errors) throw new Error(json.errors[0]?.message || 'GraphQL error');
-    return json.data;
-  }
+  return readGql(query, variables);
 }
 
 function isNetworkOrCorsError(err) {
@@ -6119,15 +5779,7 @@ const CURATOR_MAP = {
 // and for any names not yet indexed by the API.
 const CURATOR_DYNAMIC = {}; // lower-case address → { name, verified }
 
-const CURATORS_QUERY = `
-query GetCurators {
-  curators(first: 200) {
-    items {
-      name verified
-      addresses { address }
-    }
-  }
-}`;
+const CURATORS_QUERY = `query GetCurators`;
 
 let _curatorsFetched = false;
 async function fetchCurators() {
@@ -7927,11 +7579,9 @@ async function fetchPositions(opts = {}) {
     // view even though the API calls had all succeeded. Only treat it as CORS
     // when the proxy chain explicitly gave up, or when the TypeError message
     // actually names a network failure.
-    const isCors = err.message === 'CORS_ALL_FAILED'
-      || (err instanceof TypeError && /fetch|network|load failed/i.test(err.message || ''));
-    if (isCors) {
-      document.getElementById('positions-container').innerHTML = renderCorsGuide();
-    } else {
+    // 网络失败（断网、接口被拦）单独提示；界面渲染错误照常显示错误信息
+    const isNet = err instanceof TypeError && /fetch|network|load failed/i.test(err.message || '');
+    {
       document.getElementById('positions-container').innerHTML = `
         <div style="padding:24px">
           <div class="error-box">⚠️ ${t('errRenderApi')}：${escHtml(err.message)}</div>
@@ -7940,83 +7590,10 @@ async function fetchPositions(opts = {}) {
           </div>
         </div>`;
     }
-    showToast('error', isCors ? t('toastNetBlocked') : '❌ ' + err.message);
+    showToast('error', isNet ? t('toastNetBlocked') : '❌ ' + err.message);
   }
 }
 
-function renderCorsGuide() {
-  // Detect load context — file:// origin only appears when opened as a local file
-  const isFile = location.protocol === 'file:';
-  const here   = location.origin + location.pathname;
-  const host   = location.hostname || 'localhost';
-  const cb     = Date.now();
-  const causeCopy = isFile
-    ? t('corsCauseFile')
-    : t('corsCauseAll', { url: WORKER_BASE + '/api/health' });
-  const card = (inner) => `<div class="cors-card">${inner}</div>`;
-  const cmd  = (text, cls) => `
-    <div class="cors-cmd ${cls || ''}">
-      <span>${escHtml(text)}</span>
-      <button onclick="copyCmd(${JSON.stringify(text).replace(/"/g, '&quot;')})" class="cors-copy">${t('corsCopy')}</button>
-    </div>`;
-  return `
-  <div class="cors-guide">
-    <div class="cors-alert">
-      <div class="cors-alert__title">${t('corsTitle')}</div>
-      <div class="cors-alert__body">${causeCopy}</div>
-    </div>
-
-    ${isFile ? '' : card(`
-      <div class="cors-card__head">
-        <span class="cors-badge cors-badge--brand">${t('corsRecommended')}</span>
-        <span class="cors-card__title">${t('corsSol0Title')}</span>
-      </div>
-      <div class="cors-card__desc">${t('corsSol0Desc')}</div>
-      <div class="cors-link"><a href="${escHtml(here)}?cb=${cb}" target="_top">${escHtml(here)}?cb=${cb}</a></div>
-      <div class="cors-card__fine">${t('corsSol0Hint', { host: escHtml(host) })}</div>
-    `)}
-
-    ${card(`
-      <div class="cors-card__head">
-        <span class="cors-badge cors-badge--ok">${t('corsRecommended')}</span>
-        <span class="cors-card__title">${t('corsSol1Title')}</span>
-      </div>
-      <div class="cors-card__desc">${t('corsSol1Desc')}</div>
-      ${cmd('python3 -m http.server 8080')}
-      <div class="cors-card__desc">${t('corsSol1After')}
-        <a href="http://localhost:8080/index.html" target="_blank">http://localhost:8080/index.html</a>
-      </div>
-    `)}
-
-    ${card(`
-      <div class="cors-card__title">${t('corsSol2Title')}</div>
-      ${cmd('npx serve .')}
-      <div class="cors-card__desc">${t('corsSol2Desc')}</div>
-    `)}
-
-    ${card(`
-      <div class="cors-card__title">${t('corsSol3Title')}</div>
-      <div class="cors-card__desc">${t('corsSol3Desc')}</div>
-      ${cmd('open -a "Google Chrome" --args --disable-web-security --user-data-dir="/tmp/chrome-dev"', 'is-warn')}
-      ${cmd('chrome.exe --disable-web-security --user-data-dir="C:\\chrome-dev"', 'is-warn')}
-      <div class="cors-card__warn">${t('corsSol3Warn')}</div>
-    `)}
-
-    ${card(`
-      <div class="cors-card__title">${t('corsSol4Title')}</div>
-      <div class="cors-card__desc">${t('corsSol4Desc')}</div>
-      <div class="cors-actions">
-        <input id="custom-proxy-url" type="text" placeholder="https://your-proxy.com/{URL}" class="cors-input" />
-        <button onclick="useCustomProxy()" class="btn btn-secondary" style="font-size:12px">${t('corsSol4Use')}</button>
-        <button onclick="retryFetch()" class="btn btn-primary" style="font-size:12px">${t('corsSol4Retry')}</button>
-      </div>
-    `)}
-  </div>`;
-}
-
-// ────────────────────────────────────────────
-// Render Positions
-// ────────────────────────────────────────────
 function renderPositions(positions, marketPositions = [], withdrawnPositions = [], v2Positions = [], v2WithdrawnPositions = []) {
   const liqThreshold = parseFloat(document.getElementById('liq-threshold').value) || 200000;
   const apyThreshold = parseFloat(document.getElementById('apy-threshold').value) || 5;
@@ -9065,23 +8642,9 @@ function getPeriodDays(period) {
  * V2 Morpho Vault: vaultV2ByAddress → historicalState.avgNetApy
  * Returns array of { ts: Unix seconds, apy: fraction }
  */
-const APY_HISTORY_QUERY_V1 = `
-query GetV1ApyHistory($address: String!, $chainId: Int!, $startTs: Int!) {
-  vaultByAddress(address: $address, chainId: $chainId) {
-    historicalState {
-      netApy(options: { startTimestamp: $startTs, interval: DAY }) { x y }
-    }
-  }
-}`;
+const APY_HISTORY_QUERY_V1 = `query GetV1ApyHistory`;
 
-const APY_HISTORY_QUERY_V2 = `
-query GetV2ApyHistory($address: String!, $chainId: Int!, $startTs: Int!) {
-  vaultV2ByAddress(address: $address, chainId: $chainId) {
-    historicalState {
-      avgNetApy(options: { startTimestamp: $startTs, interval: DAY }) { x y }
-    }
-  }
-}`;
+const APY_HISTORY_QUERY_V2 = `query GetV2ApyHistory`;
 
 async function fetchVaultApyHistory(address, chainId, isV2, startTs) {
   try {
@@ -9858,64 +9421,11 @@ const PNL_STATE = {
   computing: false, // re-entrancy guard for async computePnl
 };
 
-// GraphQL queries
-// F1 — migrated from deprecated `Query.transactions` (removed 2026-07-29)
-// to `vaultV1Transactions`. New schema differences:
-//   • orderBy enum: Timestamp → Time  (Shares is the only other option)
-//   • items.hash → items.txHash
-//   • items.assets / items.shares / items.vault are now TOP-LEVEL (no longer
-//     nested under a `data { ... on VaultTransactionData { … } }` fragment)
-//   • items has no assetsUsd field — compute from assets × asset.price.usd
-//   • type values: MetaMorphoDeposit → Deposit ; MetaMorphoWithdraw → Withdraw
-//   • pageInfo has only `count` (no countTotal / limit / skip)
-//   • Pagination is cursor-based (where.cursor = { txHash, logIndex }),
-//     not offset (skip)-based
-const TX_V1_QUERY = `
-query GetV1Transactions($address: String!, $first: Int!, $cursor: VaultV1TransactionCursorInput) {
-  vaultV1Transactions(
-    where: {
-      userAddress_in: [$address],
-      type_in: [Deposit, Withdraw],
-      cursor: $cursor
-    }
-    first: $first
-    orderBy: Time orderDirection: Desc
-  ) {
-    pageInfo { count }
-    items {
-      txHash timestamp type logIndex
-      assets shares
-      vault {
-        address name symbol
-        asset { symbol decimals price { usd } }
-        chain { network id }
-      }
-    }
-  }
-}`;
+// 交易流水的查询名（gql → readGql）。返回格式沿用旧接口：assets / shares / vault 在顶层，
+// type 为 Deposit / Withdraw，金额没有美元值（由 normaliseTx 按当前价格折算）
+const TX_V1_QUERY = `query GetV1Transactions`;
 
-const TX_V2_QUERY = `
-query GetV2Transactions($address: String!, $first: Int!, $skip: Int!) {
-  vaultV2transactions(
-    where: { userAddress_in: [$address] }
-    first: $first skip: $skip
-    orderBy: Time orderDirection: Desc
-  ) {
-    pageInfo { countTotal count }
-    items {
-      txHash timestamp type shares
-      vault {
-        address name symbol
-        asset { symbol decimals price { usd } }
-        chain { network id }
-      }
-      data {
-        ... on VaultV2DepositData  { assets sender onBehalf }
-        ... on VaultV2WithdrawData { assets sender receiver onBehalf }
-      }
-    }
-  }
-}`;
+const TX_V2_QUERY = `query GetV2Transactions`;
 
 // ────────────────────────────────────────────
 // UserHistory query — gives the indexed historical USD value of the
@@ -9925,19 +9435,7 @@ query GetV2Transactions($address: String!, $first: Int!, $skip: Int!) {
 // (instead of reverse-engineering from current value + flows, which
 // mathematically cancels yield to zero).
 // ────────────────────────────────────────────
-const USER_HISTORY_QUERY = `
-query GetUserPortfolioHistory(
-  $address: String!, $chainId: Int!,
-  $startTs: Int!, $endTs: Int!, $interval: TimeseriesInterval!
-) {
-  userByAddress(address: $address, chainId: $chainId) {
-    historicalState {
-      vaultsAssetsUsd       (options: { startTimestamp: $startTs, endTimestamp: $endTs, interval: $interval }) { x y }
-      vaultV2sAssetsUsd     (options: { startTimestamp: $startTs, endTimestamp: $endTs, interval: $interval }) { x y }
-      marketsSupplyAssetsUsd(options: { startTimestamp: $startTs, endTimestamp: $endTs, interval: $interval }) { x y }
-    }
-  }
-}`;
+const USER_HISTORY_QUERY = `query GetUserPortfolioHistory`;
 
 // All chains the user currently has any kind of Morpho position on
 function userChains() {
@@ -10468,7 +9966,7 @@ async function renderPnlContent() {
       try {
         historySnapshot = await fetchUserHistory(APP.wallet, chains, startTs, endTs);
         // Read API 有各金库的份额价格：按金库算区间收益（不含币价涨跌，见 computePnlPeriodByVault）
-        if (MM_DATA_SOURCE === 'read' && historySnapshot) {
+        if (historySnapshot) {
           const { endsInPast } = computeWindowTs(PNL_STATE.range);
           const [ppsAtStart, ppsAtEnd] = await mmSharePricesAt(APP.wallet, endsInPast ? [startTs, endTs] : [startTs]);
           historySnapshot = { ...historySnapshot, ppsAtStart, ppsAtEnd };
@@ -10687,47 +10185,6 @@ async function refreshPnl() {
 // ────────────────────────────────────────────
 // CORS Guide helpers
 // ────────────────────────────────────────────
-function copyCmd(text) {
-  navigator.clipboard.writeText(text)
-    .then(() => showToast('success', t('copied')))
-    .catch(() => {
-      // Fallback for older browsers
-      const el = document.createElement('textarea');
-      el.value = text;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand('copy');
-      document.body.removeChild(el);
-      showToast('success', t('copied'));
-    });
-}
-
-function useCustomProxy() {
-  const input = document.getElementById('custom-proxy-url');
-  if (!input) return showToast('error', t('toastProxyNoInput'));
-  const url = input.value.trim();
-  if (!url) return showToast('error', t('toastProxyEmpty'));
-  if (!url.startsWith('http')) return showToast('error', t('toastProxyScheme'));
-  // Prepend custom proxy to the list so it's tried first
-  CORS_PROXIES.unshift(async (body, headers) => {
-    const targetUrl = url.includes('{URL}')
-      ? url.replace('{URL}', encodeURIComponent(MORPHO_UPSTREAM))
-      : url + encodeURIComponent(MORPHO_UPSTREAM);
-    return fetch(targetUrl, { method: 'POST', headers, body });
-  });
-  _proxyMode = 'auto';
-  _proxyResolved = false;
-  showToast('success', t('toastProxyAdded'));
-  fetchPositions();
-}
-
-function retryFetch() {
-  _proxyMode = 'auto';
-  _proxyResolved = false;
-  showToast('success', t('toastRetrying'));
-  fetchPositions();
-}
-
 let toastTimeout = null;
 function showToast(type, msg) {
   const container = document.getElementById('toast-container');

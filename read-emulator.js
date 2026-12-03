@@ -1,21 +1,11 @@
 // ═══ READ-EMULATOR START ═══════════════════════════════════════════
-// Morpho GraphQL 将于 2027-01-25 下线。这一段让 gql() 在「新数据源」下改用
-// Read API（REST）+ Merkl 取数，并按查询名拼回原来 GraphQL 的返回格式。
-// 页面其余代码一行不改。字段对照与口径差异见 vault「Morpho API 迁移方案.md」。
-//
-// 开关：网址加 ?source=read 打开（记在本机），?source=graphql 关闭。
+// 这一层用 Read API（REST）+ Merkl 取数，并按查询名拼成页面原来使用的数据格式（沿用 GraphQL 时期的字段名），
+// 页面其余代码不用改。GraphQL 2027-01-25 下线，2026-12-04 起前端只用这一层（字段对照见 vault「Morpho API 迁移方案.md」）。
 // 不认识的查询直接报错，不会悄悄返回空数据。
 // 本文件是源码；index.html 里 READ-EMULATOR START/END 之间是它的拷贝，改这里后运行 build-inline.sh 同步。
 
 const MM_READ_API = 'https://api.morpho.org';
 const MM_MERKL_API = 'https://api.merkl.xyz';
-const MM_DATA_SOURCE = (() => {
-  try {
-    const q = new URLSearchParams(location.search).get('source');
-    if (q === 'read' || q === 'graphql') localStorage.setItem('mm-source', q);
-    return localStorage.getItem('mm-source') || 'read';   // 2026-12-04 起默认 Read API；?source=graphql 可临时切回旧接口
-  } catch { return 'read'; }
-})();
 
 // ── 请求：限并发 20 个（Read API 每个 IP 每分钟 750 次），5xx/429 退避重试 ──
 let _mmActive = 0; const _mmQueue = [];

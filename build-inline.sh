@@ -13,7 +13,7 @@ if start in html:
 else:
     anchor = 'async function gql(query, variables = {}) {'
     assert html.count(anchor) == 1
-    html = html.replace(anchor, emu + '\n' + anchor + "\n  if (MM_DATA_SOURCE === 'read') return readGql(query, variables);   // 新数据源：Read API")
+    html = html.replace(anchor, emu + '\n' + anchor)
 open('index.html', 'w', encoding='utf-8').write(html)
 PY
 echo "synced read-emulator.js → index.html"
