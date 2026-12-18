@@ -2098,6 +2098,13 @@ select option { background: var(--bg-2); }
   /* ── CORS error box ── */
   .empty-state div[style*="max-width:780px"] { max-width: 100% !important; padding: 16px !important; }
 
+  /* ── 流动性明细弹窗：和甜甜圈弹窗一样贴在屏幕底部 ── */
+  #liq-pop {
+    left: 8px !important; right: 8px !important; bottom: 8px !important; top: auto !important;
+    width: auto; max-width: none; max-height: 75vh; border-radius: 14px;
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.15);
+  }
+
   /* ── Donut tooltip: fixed bottom sheet on mobile ── */
   #donut-tooltip {
     left: 8px !important;
@@ -2184,6 +2191,35 @@ select option { background: var(--bg-2); }
 #donut-tooltip .dt-sub  { grid-column: 2 / 4; grid-row: 2; font-size: 10px; color: var(--text-3); display: flex; gap: 5px; }
 #donut-tooltip .dt-util { font-size: 10px; padding: 1px 5px; border-radius: 4px; font-weight: 400; }
 #donut-tooltip .dt-more { font-size: 10px; color: var(--text-3); margin-top: 6px; text-align: center; }
+
+/* 流动性明细弹窗：外观沿用 #donut-tooltip，但可以点、可以输入，所以要能接收鼠标 */
+#liq-pop {
+  position: fixed; z-index: 9999; display: none;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.13), 0 2px 8px rgba(224,92,0,0.07);
+  padding: 12px 14px 12px; width: 320px; max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px); overflow-y: auto; font-size: 12px; color: var(--text-1);
+}
+#liq-pop.visible { display: block; }
+#liq-pop .lp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+#liq-pop .lp-title { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 500; }
+#liq-pop .lp-close { background: none; border: none; color: var(--text-3); font-size: 14px; cursor: pointer; padding: 2px 4px; line-height: 1; }
+#liq-pop .lp-intro { font-size: 11px; color: var(--text-2); line-height: 1.6; margin-bottom: 8px; }
+#liq-pop .lp-row { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 5px 0; border-top: 1px solid var(--border); }
+#liq-pop .lp-row span:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#liq-pop .lp-sub { grid-column: 1 / 3; font-size: 10px; color: var(--text-3); }
+#liq-pop .lp-sub.pen { color: var(--yellow); }
+#liq-pop .lp-total { font-weight: 500; }
+#liq-pop .lp-sec { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-strong, var(--border)); }
+#liq-pop .lp-sec-title { font-size: 11px; color: var(--text-2); margin-bottom: 4px; }
+#liq-pop .lp-kv { display: flex; justify-content: space-between; padding: 2px 0; font-variant-numeric: tabular-nums; }
+#liq-pop .lp-kv span:first-child { color: var(--text-3); }
+#liq-pop .lp-warn { font-size: 11px; color: var(--red); margin-top: 3px; }
+#liq-pop .lp-err { font-size: 11px; color: var(--red); min-height: 0; }
+#liq-pop input { width: 100%; box-sizing: border-box; margin: 4px 0 4px; padding: 6px 8px; font-size: 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-1); color: var(--text-1); }
+#liq-pop .lp-note { font-size: 10px; color: var(--text-3); margin-top: 8px; line-height: 1.5; }
+.liq-pop-trigger { cursor: pointer; }
+.liq-pop-i { font-size: 10px; color: var(--text-3); margin-left: 2px; }
 
 </style>
 <style id="neo-skin">
@@ -3015,7 +3051,7 @@ body > * { position: relative; z-index: 1; }
 .wmgr__chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
              color: var(--text-2); cursor: pointer; min-height: 32px; }
 .wmgr__chk input { width: 16px; height: 16px; accent-color: var(--blue); cursor: pointer; }
-.wmgr__th { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.wmgr__th { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .wmgr__thcell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .wmgr__thcell span { font-family: var(--font-mono-ds); font-size: 9.5px;
                      text-transform: uppercase; letter-spacing: var(--ls-cjk-wide); color: var(--text-3); }
@@ -3408,8 +3444,9 @@ header::after, .header::after {
   .input-row .btn, .config-row .btn { width: 100%; min-height: 46px; justify-content: center; }
   .input-bar { border-radius: 16px; }
   /* 阈值 chip 在窄屏里会折成两行，把「阈值」二字劈开；收字号并禁止折行 */
-  .threshold-chip { font-size: 9.5px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .threshold-chip::-webkit-scrollbar { display: none; }
+  /* 四项阈值在半宽卡片里放不下一行：允许换行，每项本身不拆开 */
+  .threshold-chip { font-size: 9.5px; flex-wrap: wrap; row-gap: 2px; max-width: 100%; box-sizing: border-box; }
+  .threshold-chip > span { white-space: nowrap; }
 }
 
 /* ── J. 按钮扫光 650ms ───────────────────────────────── */
@@ -3459,6 +3496,7 @@ input:focus, select:focus, textarea:focus {
 <body>
 
 <div id="donut-tooltip"><div class="dt-title">Market Exposure</div><div id="donut-tooltip-body"></div></div>
+<div id="liq-pop" role="dialog" aria-labelledby="liq-pop-title"></div>
 <div class="app-layout">
   <!-- Header -->
   <header class="header">
@@ -3626,6 +3664,10 @@ input:focus, select:focus, textarea:focus {
             <label data-i18n="labelApyTh">📉 APY 警戒线（%）</label>
             <input type="number" id="apy-threshold" value="5" placeholder="5" step="0.1" />
           </div>
+          <div class="field-group narrow">
+            <label data-i18n="labelPenTh">💸 罚金上限（%）</label>
+            <input type="number" id="pen-threshold" value="0.1" placeholder="0.1" step="0.01" min="0" />
+          </div>
         </div>
 
         <div class="tg-section">
@@ -3711,6 +3753,8 @@ input:focus, select:focus, textarea:focus {
           <span id="threshold-chip-apy">5%</span>
           <span class="threshold-chip-sep">·</span>
           <span id="threshold-chip-hf">HF 1.2</span>
+          <span class="threshold-chip-sep">·</span>
+          <span id="threshold-chip-pen">罚金 0.1%</span>
         </div>
       </div>
     </div>
@@ -3852,7 +3896,7 @@ input:focus, select:focus, textarea:focus {
 // ────────────────────────────────────────────
 // Version
 // ────────────────────────────────────────────
-const APP_VERSION = '3.0.2';  // 2026-12-07 — 与 Worker 3.0.2 同号（本次前端功能未改，Worker 修复治理提醒重发）
+const APP_VERSION = '3.1.0';  // 2026-12-18 — 罚金上限设置；V2 流动性点开看分通道罚金与提款试算（与 Worker 3.1.0 同号）
 // 前后端统一编号、一起升，所以这里就是 APP_VERSION 本身。
 // 顶栏只显示一个版本号；线上后台报的号跟它不一样时，那个号后面加一个 ⚠️，
 // 具体差在哪写在 title 里 —— 不再并排摆两个数字让人猜该看哪个。
@@ -4066,6 +4110,7 @@ const I18N = {
     configToggleOpen:'展开配置（Telegram 报警 & 监控参数）', configToggleClose:'收起配置',
     labelTgChat:'Telegram Chat ID',
     labelInterval:'监控间隔', labelLiqTh:'流动性警戒线（USD）', labelApyTh:'APY 警戒线（%）',
+    labelPenTh:'罚金上限（%）', walletThPen:'罚金上限（%）', chipPen:'罚金', liqPopTitle:'可取出流动性明细', liqPopHint:'点击查看罚金明细', liqPopIntro:'提款时按罚金从低到高依次取用：先用直接可提的部分，不够时从各通道强制取回，按该通道的罚金率扣除。强制取回和提款在同一笔交易里完成。', liqTierDirect:'直接可提', liqTierBlue:'借贷市场通道', liqTierMidnight:'Midnight 通道', liqTierV1:'V1 金库通道', liqTierOther:'{kind} 通道', liqPopNoPenalty:'无罚金', liqPopRate:'罚金 {rate}', liqPopTotal:'合计可取出', liqPopYours:'按你的持仓 {amt} 全部取出', liqPopCalc:'试算提款金额（USD）', liqPopFee:'预计罚金', liqPopNet:'实际到账', liqPopShort:'当前最多可取出 {max}，有 {short} 暂时取不出', liqPopOverLimit:'超过你设的罚金上限 {limit}%', liqPopErr:'请输入大于 0 的金额', liqPopNote:'按当前链上数据估算；其他人同时提款会占用同一额度。',
     statTotal:'总持仓价值', statApy:'加权平均 APY', statLiq:'总可用流动性', statAlerts:'活跃警报',
     statIncRewards:'含奖励收益', statNormal:'无异常',
     emptySearch:'输入钱包地址开始查询',
@@ -4321,6 +4366,7 @@ const I18N = {
     configToggleOpen:'展開配置（Telegram 報警 & 監控參數）', configToggleClose:'收起配置',
     labelTgChat:'Telegram Chat ID',
     labelInterval:'監控間隔', labelLiqTh:'流動性警戒線（USD）', labelApyTh:'APY 警戒線（%）',
+    labelPenTh:'罰金上限（%）', walletThPen:'罰金上限（%）', chipPen:'罰金', liqPopTitle:'可取出流動性明細', liqPopHint:'點擊查看罰金明細', liqPopIntro:'提款時按罰金從低到高依次取用：先用直接可提的部分，不夠時從各通道強制取回，按該通道的罰金率扣除。強制取回和提款在同一筆交易裡完成。', liqTierDirect:'直接可提', liqTierBlue:'借貸市場通道', liqTierMidnight:'Midnight 通道', liqTierV1:'V1 金庫通道', liqTierOther:'{kind} 通道', liqPopNoPenalty:'無罰金', liqPopRate:'罰金 {rate}', liqPopTotal:'合計可取出', liqPopYours:'按你的持倉 {amt} 全部取出', liqPopCalc:'試算提款金額（USD）', liqPopFee:'預計罰金', liqPopNet:'實際到帳', liqPopShort:'目前最多可取出 {max}，有 {short} 暫時取不出', liqPopOverLimit:'超過你設的罰金上限 {limit}%', liqPopErr:'請輸入大於 0 的金額', liqPopNote:'按目前鏈上數據估算；其他人同時提款會佔用同一額度。',
     statTotal:'總持倉價值', statApy:'加權平均 APY', statLiq:'總可用流動性', statAlerts:'活躍警報',
     statIncRewards:'含獎勵收益', statNormal:'無異常',
     emptySearch:'輸入錢包地址開始查詢',
@@ -4575,6 +4621,7 @@ const I18N = {
     configToggleOpen:'Expand Settings (Telegram & Monitor)', configToggleClose:'Collapse Settings',
     labelTgChat:'Telegram Chat ID',
     labelInterval:'Refresh Interval', labelLiqTh:'Liquidity Alert (USD)', labelApyTh:'APY Alert (%)',
+    labelPenTh:'Penalty Limit (%)', walletThPen:'Penalty limit (%)', chipPen:'Penalty', liqPopTitle:'Withdrawable liquidity', liqPopHint:'Tap for penalty details', liqPopIntro:'A withdrawal uses the cheapest liquidity first: the directly withdrawable part, then forced deallocation from each adapter, charged at that adapter’s penalty rate. Forced deallocation and the withdrawal happen in one transaction.', liqTierDirect:'Directly withdrawable', liqTierBlue:'Morpho market adapter', liqTierMidnight:'Midnight adapter', liqTierV1:'V1 vault adapter', liqTierOther:'{kind} adapter', liqPopNoPenalty:'No penalty', liqPopRate:'Penalty {rate}', liqPopTotal:'Total withdrawable', liqPopYours:'Withdraw your full position ({amt})', liqPopCalc:'Try an amount (USD)', liqPopFee:'Estimated penalty', liqPopNet:'You receive', liqPopShort:'At most {max} can be withdrawn now; {short} is not available', liqPopOverLimit:'Above your penalty limit of {limit}%', liqPopErr:'Enter an amount above 0', liqPopNote:'Estimated from current on-chain data. Other withdrawals draw on the same liquidity.',
     statTotal:'Total Portfolio', statApy:'Weighted Avg APY', statLiq:'Total Liquidity', statAlerts:'Active Alerts',
     statIncRewards:'incl. reward yield', statNormal:'No issues',
     emptySearch:'Enter a wallet address to start',
@@ -4778,6 +4825,7 @@ function saveSettings() {
       interval: document.getElementById('interval-select').value,
       liqThreshold: document.getElementById('liq-threshold').value,
       apyThreshold: document.getElementById('apy-threshold').value,
+      penThreshold: document.getElementById('pen-threshold').value,
       bgmThHf: document.getElementById('bgm-th-hf').value,
     }));
   } catch(e) {}
@@ -4792,6 +4840,7 @@ function loadSettings() {
     if (s.interval) document.getElementById('interval-select').value = s.interval;
     if (s.liqThreshold) document.getElementById('liq-threshold').value = s.liqThreshold;
     if (s.apyThreshold) document.getElementById('apy-threshold').value = s.apyThreshold;
+    if (s.penThreshold) document.getElementById('pen-threshold').value = s.penThreshold;
     if (s.bgmThHf) document.getElementById('bgm-th-hf').value = s.bgmThHf;
     // Restore live mode (no refetch — let the wallet query do it)
     APP.liveMode = localStorage.getItem('morpho_live_mode') === '1';
@@ -5263,6 +5312,14 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
     liquidityUsd: mmUsd(Math.max(0, n(state.withdrawable_assets) - idle), px) ?? 0,
     idleAssetsUsd: mmUsd(idle, px) ?? 0,
     forceDeallocatableLiquidityUsd: mmUsd(force, px) ?? 0,
+    // 提款按罚金从低到高取用：直接可提（含闲置）→ 各通道强制取回（收该通道罚金率）。与 Worker 的 withdrawTiers 同口径
+    withdrawTiers: [
+      { kind: 'direct', adapter: null, usd: mmUsd(n(state.withdrawable_assets), px) ?? 0, rate: 0 },
+      ...(wopt?.adapter_penalties || []).map(a => ({
+        kind: a.adapter_kind || 'adapter', adapter: (a.adapter_address || '').toLowerCase(),
+        usd: mmUsd(n(a.force_deallocatable_assets), px) ?? 0, rate: mmUnits(a.penalty_rate_wad || '0', 18),
+      })),
+    ].sort((a, b) => a.rate - b.rate),
     sharePrice: state.share_price_ray ? mmUnits(state.share_price_ray, 27) : null,
     allocators: allocators.map(a => ({ allocator: { address: a.role_address } })),
     sentinels: sentinels.map(s => ({ sentinel: { address: s.role_address } })),
@@ -6470,6 +6527,133 @@ function hideDonutTooltip() {
   if (tip) tip.classList.remove('visible');
 }
 
+// ─── 罚金上限与流动性明细弹窗 ───────────────────────────────────────
+/** 当前罚金上限（%）。可以设成 0（有任何罚金都提醒），所以不能用 || 回落默认值 */
+function penaltyLimit() {
+  const n = parseFloat(document.getElementById('pen-threshold')?.value);
+  return isNaN(n) || n < 0 ? 0.1 : n;
+}
+
+/** 按罚金从低到高依次取用，算提出 amountUsd 要付多少罚金（与 Worker penaltyCost 同一算法） */
+function liqPenaltyCost(tiers, amountUsd) {
+  let left = amountUsd, fee = 0;
+  for (const t of (tiers || []).slice().sort((a, b) => a.rate - b.rate)) {
+    if (left <= 0) break;
+    const take = Math.min(left, t.usd || 0);
+    fee += take * (t.rate || 0);
+    left -= take;
+  }
+  return { fee, pct: amountUsd > 0 ? fee / amountUsd * 100 : 0, short: Math.max(0, left) };
+}
+
+/** 全部取出的罚金比例是否超过上限（与 Worker 的 V2_PENALTY_COST 提醒同一判断） */
+function penaltyBreached(vault, positionUsd) {
+  if (!(positionUsd > 0) || !vault?.withdrawTiers?.length) return false;
+  const { fee, pct } = liqPenaltyCost(vault.withdrawTiers, positionUsd);
+  return fee > 0 && pct > penaltyLimit();
+}
+
+function liqTierName(kind) {
+  if (kind === 'direct') return t('liqTierDirect');
+  if (kind === 'blue_market_adapter') return t('liqTierBlue');
+  if (kind === 'midnight_adapter') return t('liqTierMidnight');
+  if (/vault_v1/.test(kind || '')) return t('liqTierV1');
+  return t('liqTierOther', { kind: escHtml(kind || '?') });
+}
+
+// 与 CSS 里 #liq-pop 贴底的断点一致（max-width: 480px）
+const LIQ_POP_SHEET = window.matchMedia('(max-width: 480px)');
+const _liqPopStore = new Map();
+let _liqPopCounter = 0;
+let _liqPopId = null;
+
+/** V2 卡片上「可用流动性」那一块的属性：有分层数据才可点击 */
+function liqPopAttrs(vault, positionUsd) {
+  if (!vault?.withdrawTiers?.length) return '';
+  const id = ++_liqPopCounter;
+  _liqPopStore.set(id, { tiers: vault.withdrawTiers, positionUsd: positionUsd || 0 });
+  if (_liqPopStore.size > 200) _liqPopStore.delete(_liqPopStore.keys().next().value);  // 反复刷新时别无限增长
+  return ` role="button" tabindex="0" title="${escHtml(t('liqPopHint'))}"
+    onclick="openLiqPop(event,${id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLiqPop(event,${id})}"`;
+}
+
+function _liqPopResult(tiers, amt) {
+  const { fee, pct, short } = liqPenaltyCost(tiers, amt);
+  const limit = penaltyLimit();
+  const pctTxt = CURRENT_LANG === 'en' ? ` (${pct.toFixed(2)}%)` : `（${pct.toFixed(2)}%）`;
+  let html = `<div class="lp-kv"><span>${t('liqPopFee')}</span><span>${fmtUSD(fee)}${pctTxt}</span></div>`;
+  html += `<div class="lp-kv"><span>${t('liqPopNet')}</span><span>${fmtUSD(amt - short - fee)}</span></div>`;
+  if (fee > 0 && pct > limit) html += `<div class="lp-warn">${t('liqPopOverLimit', { limit })}</div>`;
+  if (short > 0) html += `<div class="lp-warn">${t('liqPopShort', { max: fmtUSD(amt - short), short: fmtUSD(short) })}</div>`;
+  return html;
+}
+
+function openLiqPop(evt, id) {
+  const data = _liqPopStore.get(id);
+  if (!data) return;
+  evt.stopPropagation();
+  const pop = document.getElementById('liq-pop');
+  if (_liqPopId === id && pop.classList.contains('visible')) { closeLiqPop(); return; }
+  const { tiers, positionUsd } = data;
+  const total = tiers.reduce((s, x) => s + (x.usd || 0), 0);
+  let html = `<div class="lp-head"><span class="lp-title" id="liq-pop-title">${t('liqPopTitle')}</span>
+    <button type="button" class="lp-close" onclick="closeLiqPop()" aria-label="${escHtml(t('btnClose'))}">✕</button></div>`;
+  html += `<div class="lp-intro">${t('liqPopIntro')}</div>`;
+  for (const x of tiers) {
+    const rate = x.rate > 0 ? t('liqPopRate', { rate: (x.rate * 100).toFixed(2) + '%' }) : t('liqPopNoPenalty');
+    html += `<div class="lp-row"><span>${liqTierName(x.kind)}</span><span>${fmtUSD(x.usd || 0)}</span>
+      <span class="lp-sub${x.rate > 0 ? ' pen' : ''}">${rate}</span></div>`;
+  }
+  html += `<div class="lp-row lp-total"><span>${t('liqPopTotal')}</span><span>${fmtUSD(total)}</span></div>`;
+  if (positionUsd > 0) {
+    html += `<div class="lp-sec"><div class="lp-sec-title">${t('liqPopYours', { amt: fmtUSD(positionUsd) })}</div>${_liqPopResult(tiers, positionUsd)}</div>`;
+  }
+  html += `<div class="lp-sec"><label class="lp-sec-title" for="liq-pop-amt">${t('liqPopCalc')}</label>
+    <input id="liq-pop-amt" type="number" min="0" step="1000" placeholder="${Math.round(positionUsd || 0) || 100000}" inputmode="decimal">
+    <div class="lp-err" id="liq-pop-err"></div><div id="liq-pop-calc"></div></div>`;
+  html += `<div class="lp-note">${t('liqPopNote')}</div>`;
+  pop.innerHTML = html;
+  const input = document.getElementById('liq-pop-amt');
+  const calc = () => {
+    const v = parseFloat(input.value);
+    const err = document.getElementById('liq-pop-err');
+    const out = document.getElementById('liq-pop-calc');
+    if (!(v > 0)) { err.textContent = input.value === '' ? '' : t('liqPopErr'); out.innerHTML = ''; return; }
+    err.textContent = '';
+    out.innerHTML = _liqPopResult(tiers, v);
+  };
+  input.addEventListener('input', calc);
+  calc();
+
+  // 电脑上贴在流动性那一块下方；手机上由 CSS 固定在屏幕底部
+  pop.style.left = pop.style.top = '';
+  pop.classList.add('visible');
+  if (!LIQ_POP_SHEET.matches) {
+    const r = evt.currentTarget.getBoundingClientRect();
+    const W = window.innerWidth, H = window.innerHeight;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let left = Math.min(Math.max(8, r.left), W - pw - 8);
+    let top = r.bottom + 6;
+    if (top + ph > H - 8) top = Math.max(8, r.top - ph - 6);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+  _liqPopId = id;
+}
+
+function closeLiqPop() {
+  const pop = document.getElementById('liq-pop');
+  if (pop) pop.classList.remove('visible');
+  _liqPopId = null;
+}
+// 点弹窗以外的地方、按 Esc、滚动页面（电脑上）都关闭
+document.addEventListener('click', e => {
+  const pop = document.getElementById('liq-pop');
+  if (pop && pop.classList.contains('visible') && !pop.contains(e.target)) closeLiqPop();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLiqPop(); });
+window.addEventListener('scroll', () => { if (!LIQ_POP_SHEET.matches) closeLiqPop(); }, { passive: true });
+
 function renderStars(stars, starClass) {
   let html = '<div class="risk-stars">';
   for (let i = 0; i < 5; i++) {
@@ -6732,7 +6916,7 @@ const WSTORE = {
 };
 
 function wsDefaultThresholds() {
-  return { liquidity: 200000, apy: 5, healthFactor: 1.2 };
+  return { liquidity: 200000, apy: 5, healthFactor: 1.2, penalty: 0.1 };
 }
 function wsShortLabel(addr) {
   return addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : '';
@@ -6792,6 +6976,7 @@ function wsLoad() {
           liquidity:    parseFloat(s.liqThreshold) || th.liquidity,
           apy:          parseFloat(s.apyThreshold) || th.apy,
           healthFactor: parseFloat(s.bgmThHf)      || th.healthFactor,
+          penalty:      parseFloat(s.penThreshold) || th.penalty,
         };
       } catch {}
       WSTORE.wallets.push({
@@ -7224,6 +7409,7 @@ function applyWalletThresholds(w) {
   set('liq-threshold', w.thresholds.liquidity);
   set('apy-threshold', w.thresholds.apy);
   set('bgm-th-hf',     w.thresholds.healthFactor);
+  set('pen-threshold', w.thresholds.penalty ?? 0.1);
   if (typeof updateThresholdChip === 'function') updateThresholdChip();
 }
 
@@ -7236,10 +7422,11 @@ function captureWalletThresholds() {
     liquidity:    num('liq-threshold', 200000),
     apy:          num('apy-threshold', 5),
     healthFactor: num('bgm-th-hf',     1.2),
+    penalty:      penaltyLimit(),
   };
   wsSave();
 }
-['liq-threshold', 'apy-threshold', 'bgm-th-hf'].forEach(id => {
+['liq-threshold', 'apy-threshold', 'bgm-th-hf', 'pen-threshold'].forEach(id => {
   document.addEventListener('change', e => {
     if (e.target && e.target.id === id) captureWalletThresholds();
   });
@@ -7313,6 +7500,9 @@ function renderWalletManager() {
         <label class="wmgr__thcell"><span>${escHtml(t('walletThHf'))}</span>
           <input type="number" value="${w.thresholds.healthFactor}" min="0" step="0.05"
                  onchange="wmgrSetTh('${w.address}','healthFactor',this.value)"></label>
+        <label class="wmgr__thcell"><span>${escHtml(t('walletThPen'))}</span>
+          <input type="number" value="${w.thresholds.penalty ?? 0.1}" min="0" step="0.01"
+                 onchange="wmgrSetTh('${w.address}','penalty',this.value)"></label>
       </div>
     </div>`).join('');
 
@@ -7696,7 +7886,8 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
         const apyThreshold = parseFloat(document.getElementById('apy-threshold').value) || 5;
         const hasLiqAlert = liqUsd < liqThreshold && liqUsd > 0;
         const hasApyAlert = apy < apyThreshold && apy > 0;
-        const hasAlert = hasLiqAlert || hasApyAlert || warnings.some(w=>w.level==='RED');
+        const hasPenAlert = penaltyBreached(vault, positionUsd);
+        const hasAlert = hasLiqAlert || hasApyAlert || hasPenAlert || warnings.some(w=>w.level==='RED');
         const bgColor = assetColor(assetSymbol, idx);
         const imgSrc = vault.metadata?.image;
         const pnlColor = pnlUsd >= 0 ? 'var(--green)' : 'var(--red)';
@@ -7809,8 +8000,8 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
                 </div>
                 <div style="font-size:11px;color:var(--text-3)">${t('labelAvgApy')} ${avgApy.toFixed(2)}%</div>
               </div>
-              <div class="metric">
-                <div class="metric-label">${t('labelAvailLiq')}</div>
+              <div class="metric${vault.withdrawTiers?.length ? ' liq-pop-trigger' : ''}"${liqPopAttrs(vault, positionUsd)}>
+                <div class="metric-label">${t('labelAvailLiq')}${vault.withdrawTiers?.length ? ' <span class="liq-pop-i" aria-hidden="true">ⓘ</span>' : ''}</div>
                 <div class="metric-value ${hasLiqAlert ? 'alert' : ''}">${fmtUSD(liqUsd)}${hasLiqAlert ? `<span class="alert-chip chip-red">${t('labelLow')}</span>` : ''}</div>
                 <div style="font-size:10px;color:var(--text-3);margin-top:4px;display:inline-grid;grid-template-columns:max-content max-content;column-gap:6px;row-gap:1px">${(() => {
                   const bd = getV2LiquidityBreakdown(vault);
@@ -8198,7 +8389,7 @@ function renderStats(positions, marketPositions = [], v2Positions = []) {
     const apy = (v.netApy || 0) * 100;
     const hasLiq = liq < liqThreshold && liq > 0;
     const hasApy = apy < apyThreshold && apy > 0;
-    if (hasLiq || hasApy) alertCount++;
+    if (hasLiq || hasApy || penaltyBreached(v, p.assetsUsd || 0)) alertCount++;
   });
   // Check market position health factors
   marketPositions.forEach(mp => {
@@ -8233,11 +8424,12 @@ function updateThresholdChip() {
   document.getElementById('threshold-chip-liq').textContent = liqStr;
   document.getElementById('threshold-chip-apy').textContent = `${apy}%`;
   document.getElementById('threshold-chip-hf').textContent  = `HF ${hf}`;
+  document.getElementById('threshold-chip-pen').textContent = `${t('chipPen')} ${penaltyLimit()}%`;
   chip.style.display = 'inline-flex';
 }
 
 // Re-render chip on any threshold input change (no debounce — inputs are cheap)
-['liq-threshold', 'apy-threshold', 'bgm-th-hf'].forEach(id => {
+['liq-threshold', 'apy-threshold', 'bgm-th-hf', 'pen-threshold'].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', updateThresholdChip);
 });
@@ -10730,6 +10922,7 @@ function bgmGetConfig() {
       liquidity: parseFloat(document.getElementById('liq-threshold').value) || 200000,
       apy: parseFloat(document.getElementById('apy-threshold').value) || 5,
       healthFactor: parseFloat(document.getElementById('bgm-th-hf').value) || 1.2,
+      penalty: penaltyLimit(),
     }
   };
 }
