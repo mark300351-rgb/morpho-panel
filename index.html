@@ -381,6 +381,9 @@ select option { background: var(--bg-2); }
 .btn-primary:active, .btn-success:active { transform: translateY(0) scale(0.98); }
 
 /* 绑定验证器 */
+#bgm-prompt { align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.5; color: var(--text-1); }
+#bgm-prompt .btn { flex: none; padding: 8px 16px; font-size: 13px; }
+#app-version-mobile { display: none; margin-left: auto; font-family: 'JetBrains Mono', monospace; color: var(--text-3); }
 .bgm-link { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 12px; color: var(--blue); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .bgm-link:disabled { color: var(--text-3); cursor: default; text-decoration: none; }
 #bgm-bind { max-width: 560px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
@@ -3438,6 +3441,7 @@ header::after, .header::after {
   .logo { min-width: 0; overflow: hidden; flex: 1 1 auto; gap: 8px; }
   .logo-title { min-width: 0; flex-wrap: nowrap; }
   .logo-title .pill { display: none; }
+  #app-version-mobile { display: inline; }   /* 顶栏放不下版本号，改放在配置开关这一行 */
   .logo-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .header-right { flex-shrink: 0; gap: 5px; flex-wrap: nowrap; }
   .lang-switcher { padding: 2px; }
@@ -3653,6 +3657,12 @@ input:focus, select:focus, textarea:focus {
       <div class="config-toggle" onclick="toggleConfig()">
         <span id="config-toggle-text" data-i18n="configToggleOpen">展开配置（Telegram 报警 & 监控参数）</span>
         <span id="config-arrow">▼</span>
+        <span id="app-version-mobile"></span>
+      </div>
+      <!-- 没登录时的提示。放在折叠的配置外面：手机顶栏只剩一个圆点，光靠它看不出要绑定或登录 -->
+      <div id="bgm-prompt" style="display:none">
+        <span id="bgm-prompt-text"></span>
+        <button type="button" class="btn btn-secondary" id="bgm-prompt-btn" onclick="bgmPrompt()"></button>
       </div>
 
       <div class="config-section" id="config-section">
@@ -4196,6 +4206,8 @@ const I18N = {
     bgmUpdate:'更新后台设置',
     bgmStatusStale:'后台检查已中断',
     bgmStatusKey:'需要登录',
+    bgmPromptLogin:'后台监控：这台设备还没登录',
+    bgmPromptBind:'后台监控：需要先绑定验证器',
     bgmStatusBind:'需要绑定验证器',
     bindIntro:'启动后台监控前，先绑定手机上的身份验证器，约一分钟，只需做一次。',
     bindBtn:'绑定验证器',
@@ -4522,6 +4534,8 @@ const I18N = {
     bgmUpdate:'更新後台設定',
     bgmStatusStale:'後台檢查已中斷',
     bgmStatusKey:'需要登入',
+    bgmPromptLogin:'後台監控：這台裝置還沒登入',
+    bgmPromptBind:'後台監控：需要先綁定驗證器',
     bgmStatusBind:'需要綁定驗證器',
     bindIntro:'啟動後台監控前，先綁定手機上的身份驗證器，約一分鐘，只需做一次。',
     bindBtn:'綁定驗證器',
@@ -4847,6 +4861,8 @@ const I18N = {
     bgmUpdate:'Update background settings',
     bgmStatusStale:'Background checks stopped',
     bgmStatusKey:'Sign-in needed',
+    bgmPromptLogin:'Background monitor: this device is not signed in',
+    bgmPromptBind:'Background monitor: link an authenticator first',
     bgmStatusBind:'Authenticator not linked',
     bindIntro:'Before starting background monitoring, link the authenticator app on your phone. It takes about a minute and you only do it once.',
     bindBtn:'Link authenticator',
@@ -11169,7 +11185,7 @@ setTimeout(() => {
   // was written against. Red 'worker?' = worker unreachable.
   const vBadge = document.getElementById('app-version-badge');
   if (vBadge) {
-    vBadge.textContent = mmVersionLabel();
+    vBadge.textContent = document.getElementById('app-version-mobile').textContent = mmVersionLabel();
     (async () => {
       try {
         const r = await fetch(WORKER_BASE + '/api/health', { cache: 'no-store' });
@@ -11184,7 +11200,7 @@ setTimeout(() => {
           return;
         }
         if (wv === EXPECTED_WORKER_VERSION) {
-          vBadge.textContent = mmVersionLabel();
+          vBadge.textContent = document.getElementById('app-version-mobile').textContent = mmVersionLabel();
           vBadge.title = t('verMatch', { v: APP_VERSION });
         } else {
           vBadge.innerHTML = `${mmVersionLabel()} <i class="pill__warn">⚠️</i>`;
@@ -11206,7 +11222,7 @@ setTimeout(() => {
 
 (function initBgmStatus() {
   setTimeout(() => {
-    if (!isCombined()) bgmCheckStatus(document.getElementById('wallet-input').value);
+    bgmCheckStatus(isCombined() ? '' : document.getElementById('wallet-input').value);
   }, 500);
   setInterval(bgmRender, 60_000);   // 「X 分钟前」要自己往前走
 })();
@@ -11248,6 +11264,13 @@ function bgmLogout() {
 function bgmReveal() {
   if (!document.getElementById('config-section').classList.contains('open')) toggleConfig();
   document.getElementById('bgm-section').scrollIntoView({ block: 'center' });
+}
+
+/** 提示条上的按钮：没绑定就直接开始绑定，绑定过就跳到验证码输入框 */
+function bgmPrompt() {
+  if (!APP.bgmBound) bgmBindStart();
+  bgmReveal();
+  if (APP.bgmBound) document.getElementById('bgm-code').focus({ preventScroll: true });
 }
 
 // ── 绑定验证器 ──────────────────────────────
@@ -11442,6 +11465,9 @@ function bgmRender() {
   // 登录框只在后台要求登录时出现
   const session = bgmSession();
   const needLogin = state === 'key', show = (id, yes) => { $(id).style.display = yes ? 'block' : 'none'; };
+  $('bgm-prompt').style.display = needLogin && !APP.bgmBind ? 'flex' : 'none';
+  $('bgm-prompt-text').textContent = t(APP.bgmBound ? 'bgmPromptLogin' : 'bgmPromptBind');
+  $('bgm-prompt-btn').textContent = t(APP.bgmBound ? 'bgmLogin' : 'bindBtn');
   show('bgm-login', needLogin && APP.bgmBound && !APP.bgmBind);
   show('bgm-session', session && !needLogin);
   show('bgm-unbound', needLogin && !APP.bgmBound && !APP.bgmBind);
@@ -11483,7 +11509,13 @@ function bgmRender() {
 async function bgmCheckStatus(address) {
   const wallet = (address || '').trim().toLowerCase();
   const seq = ++_bgmSeq;
-  if (!/^0x[0-9a-f]{40}$/.test(wallet)) { APP.bgm.wallet = ''; bgmSet(isCombined() ? 'combined' : 'unknown'); return; }
+  if (!/^0x[0-9a-f]{40}$/.test(wallet)) {
+    APP.bgm.wallet = '';
+    bgmSet(isCombined() ? 'combined' : 'unknown');
+    // 没选钱包也要能绑定和登录：问一次后台，回 401 时 bgmCall 会切到登录或绑定
+    if (!bgmSession()) await bgmCall('/api/status', {}).catch(() => {});
+    return;
+  }
   if (APP.bgm.wallet !== wallet) { APP.bgm.wallet = wallet; bgmSet('unknown'); }   // 换了钱包，先清掉上一个的状态
   try {
     const d = await bgmCall('/api/status', { wallet });
