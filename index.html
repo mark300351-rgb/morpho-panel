@@ -5625,6 +5625,15 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
     liquidityUsd: mmUsd(Math.max(0, n(state.withdrawable_assets) - idle), px) ?? 0,
     idleAssetsUsd: mmUsd(idle, px) ?? 0,
     forceDeallocatableLiquidityUsd: mmUsd(force, px) ?? 0,
+    // 提款按罚金从低到高取用：直接可提（含闲置）→ 各通道强制取回（收该通道罚金率）。与 Worker 的 withdrawTiers 同口径
+    // 流动性明细弹窗、卡片上的 ⓘ 和罚金超限提示都读它
+    withdrawTiers: [
+      { kind: 'direct', adapter: null, usd: mmUsd(n(state.withdrawable_assets), px) ?? 0, rate: 0 },
+      ...(wopt?.adapter_penalties || []).map(a => ({
+        kind: a.adapter_kind || 'adapter', adapter: (a.adapter_address || '').toLowerCase(),
+        usd: mmUsd(n(a.force_deallocatable_assets), px) ?? 0, rate: mmUnits(a.penalty_rate_wad || '0', 18),
+      })),
+    ].sort((a, b) => a.rate - b.rate),
     sharePrice: state.share_price_ray ? mmUnits(state.share_price_ray, 27) : null,
     allocators: allocators.map(a => ({ allocator: { address: a.role_address } })),
     sentinels: sentinels.map(s => ({ sentinel: { address: s.role_address } })),
