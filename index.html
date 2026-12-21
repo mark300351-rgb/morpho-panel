@@ -2809,6 +2809,9 @@ a.expo-row__name:hover { color: var(--blue); }
 /* 占比条改中性灰。敞口页那条橙色代表「占金库多少」是风险信号，值品牌强调色；
    合计视图这条只是「占本钱包多少」，用火焰渐变会让 7 行叠成一墙橙。 */
 .expo-list--cmb .expo-part__bar i { background: var(--text-3); }
+.expo-part__debt { margin: -2px 0 6px 15px; font-size: 11px; color: var(--text-3); }
+.expo-part__debt b { font-family: var(--font-mono-ds); font-weight: 600; color: var(--text-2); }
+.expo-part__debt b.is-low { color: var(--red); }
 .expo-part__link { color: inherit; text-decoration: none; }
 .expo-part__link:hover { color: var(--blue); }
 
@@ -3559,7 +3562,7 @@ input:focus, select:focus, textarea:focus {
 // ────────────────────────────────────────────
 // Version
 // ────────────────────────────────────────────
-const APP_VERSION = '3.5.0';  // 2026-12-21 — 全栈审计第二期第二批（与 Worker 3.4.0 同号）
+const APP_VERSION = '3.6.0';  // 2026-12-21 — 全栈审计第二期 2-5：取数合并成一处
 // 前后端统一编号、一起升，所以这里就是 APP_VERSION 本身。
 // 顶栏只显示一个版本号；线上后台报的号跟它不一样时，那个号后面加一个 ⚠️，
 // 具体差在哪写在 title 里 —— 不再并排摆两个数字让人猜该看哪个。
@@ -3603,8 +3606,9 @@ const I18N = {
     cmbLoading:'正在取 {n} 个钱包的持仓…',
     cmbGrandTotal:'合计总额', cmbGrandSub:'{w} 个钱包 · {n} 笔持仓',
     cmbWeightedApy:'加权收益率', cmbWeightedApySub:'按金额加权',
-    cmbRowSub:'{n} 笔 · 加权 {apy}%',
-    cmbWalletEmpty:'这个钱包当前没有持仓。',
+    cmbRowSub:'{n} 笔 · 加权 {apy}',
+    cmbWalletEmpty:'这个钱包当前没有持仓。', cmbWalletEmptyNet:'这个钱包在所选网络上没有持仓。',
+    cmbAlertsOffTitle:'合计页不列警报', cmbWhyAlerts:'每个钱包有自己的阈值。切回单个钱包，就能看到它的警报。',
     cmbPartialTitle:'合计不完整',
     cmbPartialDesc:'{total} 个钱包里成功取到 {ok} 个，下面的合计只含成功的部分。',
     cmbDisabledNote:'合计态下这几项停用：<b>收益计算</b>（不同归属的钱不能并进一条先进先出队列算盈亏）· <b>LIVE 链上直读</b>（一次只能按一个地址读余额）· <b>后台监控设置</b>（订阅是按单个钱包建的）。要用这些，在上方切回单个钱包。',
@@ -3627,7 +3631,7 @@ const I18N = {
     walletPickPrompt:'选择或添加钱包', walletListEmpty:'还没有钱包，下面可以添加',
     walletManage:'管理钱包', walletAdd:'添加', walletDelete:'删除这个钱包',
     walletAdhocPlaceholder:'0x… 粘贴地址临时查一次', 
-    walletAdhocToast:'临时查询 {addr}（未加入清单）',
+    walletAdhocToast:'临时查询 {addr}（未加入清单）', walletAdhocTag:'临时查询',
     walletLabelPlaceholder:'备注名（可选）', walletLabelAria:'钱包备注名', walletAddAria:'新钱包地址',
     walletOwn:'我自己的钱包', walletInAgg:'计入合计与跨钱包敞口',
     walletWatchShort:'观察', walletNoAggShort:'不计入',
@@ -3919,8 +3923,9 @@ const I18N = {
     cmbLoading:'正在取 {n} 個錢包的持倉…',
     cmbGrandTotal:'合計總額', cmbGrandSub:'{w} 個錢包 · {n} 筆持倉',
     cmbWeightedApy:'加權收益率', cmbWeightedApySub:'按金額加權',
-    cmbRowSub:'{n} 筆 · 加權 {apy}%',
-    cmbWalletEmpty:'這個錢包目前沒有持倉。',
+    cmbRowSub:'{n} 筆 · 加權 {apy}',
+    cmbWalletEmpty:'這個錢包目前沒有持倉。', cmbWalletEmptyNet:'這個錢包在所選網路上沒有持倉。',
+    cmbAlertsOffTitle:'合計頁不列警報', cmbWhyAlerts:'每個錢包有自己的閾值。切回單一錢包，就能看到它的警報。',
     cmbPartialTitle:'合計不完整',
     cmbPartialDesc:'{total} 個錢包裡成功取到 {ok} 個，下面的合計只含成功的部分。',
     cmbDisabledNote:'合計態下這幾項停用：<b>收益計算</b>（不同歸屬的錢不能併進一條先進先出佇列算盈虧）· <b>LIVE 鏈上直讀</b>（一次只能按一個地址讀餘額）· <b>後台監控設定</b>（訂閱是按單一錢包建的）。要用這些，在上方切回單一錢包。',
@@ -3943,7 +3948,7 @@ const I18N = {
     walletPickPrompt:'選擇或新增錢包', walletListEmpty:'還沒有錢包，下面可以新增',
     walletManage:'管理錢包', walletAdd:'新增', walletDelete:'刪除這個錢包',
     walletAdhocPlaceholder:'0x… 貼上地址臨時查一次', 
-    walletAdhocToast:'臨時查詢 {addr}（未加入清單）',
+    walletAdhocToast:'臨時查詢 {addr}（未加入清單）', walletAdhocTag:'臨時查詢',
     walletLabelPlaceholder:'備註名（選填）', walletLabelAria:'錢包備註名', walletAddAria:'新錢包地址',
     walletOwn:'我自己的錢包', walletInAgg:'計入合計與跨錢包敞口',
     walletWatchShort:'觀察', walletNoAggShort:'不計入',
@@ -4234,8 +4239,9 @@ const I18N = {
     cmbLoading:'Fetching positions for {n} {n|wallet|wallets}…',
     cmbGrandTotal:'Combined total', cmbGrandSub:'{w} {w|wallet|wallets} · {n} {n|position|positions}',
     cmbWeightedApy:'Weighted APY', cmbWeightedApySub:'Weighted by amount',
-    cmbRowSub:'{n} {n|position|positions} · {apy}% weighted',
-    cmbWalletEmpty:'This wallet currently holds nothing.',
+    cmbRowSub:'{n} {n|position|positions} · {apy} weighted',
+    cmbWalletEmpty:'This wallet currently holds nothing.', cmbWalletEmptyNet:'This wallet holds nothing on the selected network.',
+    cmbAlertsOffTitle:'No alert list while combining', cmbWhyAlerts:'Each wallet has its own thresholds. Switch back to a single wallet to see its alerts.',
     cmbPartialTitle:'Combined total is incomplete',
     cmbPartialDesc:'{ok} of {total} wallets came back; the totals below only cover those.',
     cmbDisabledNote:'Turned off while combining: <b>P&L</b> (money with different owners cannot share one first-in-first-out queue) · <b>LIVE on-chain reads</b> (balances are read one address at a time) · <b>background monitor setup</b> (subscriptions are per wallet). Switch back to a single wallet above to use them.',
@@ -4258,7 +4264,7 @@ const I18N = {
     walletPickPrompt:'Pick or add a wallet', walletListEmpty:'No wallets yet — add one below',
     walletManage:'Manage wallets', walletAdd:'Add', walletDelete:'Remove this wallet',
     walletAdhocPlaceholder:'0x… paste an address for a one-off look', 
-    walletAdhocToast:'One-off query for {addr} (not saved to your list)',
+    walletAdhocToast:'One-off query for {addr} (not saved to your list)', walletAdhocTag:'One-off query',
     walletLabelPlaceholder:'Label (optional)', walletLabelAria:'Wallet label', walletAddAria:'New wallet address',
     walletOwn:'My own wallet', walletInAgg:'Count toward combined total and cross-wallet exposure',
     walletWatchShort:'watching', walletNoAggShort:'excluded',
@@ -4585,7 +4591,7 @@ function applyI18nToDom() {
   }
   if (document.getElementById('config-section')?.classList.contains('open')) document.getElementById('config-toggle-text').textContent = t('configToggleClose');
   if (APP.verTip) document.getElementById('app-version-badge').title = APP.verTip();
-  if (WSTORE.wallets.length) { renderWalletSwitch(); renderNetSel(); }   // 选择框里的「N 个持仓」和「全部网络」
+  if (WSTORE.wallets.length || APP.adhoc) { renderWalletSwitch(); renderNetSel(); }   // 选择框里的「N 个持仓」和「全部网络」
   bgmRender();   // 顶栏和配置区的后台监控状态
   // 主题按钮的 title 也是文案，跟着语言走
   if (typeof applyTheme === 'function') applyTheme(currentThemeMode());
@@ -4597,7 +4603,7 @@ function switchLang(lang) {
   applyI18nToDom();
   // Re-render positions & stats (so t() calls inside render functions update)
   if (APP.lastFetch) {
-    if (isCombined()) { if (APP.combined) renderCombined(APP.combined.ok, APP.combined.failed); }
+    if (isCombined()) { combinedApplyGuards(true); if (APP.combined) renderCombined(APP.combined.ok, APP.combined.failed); }
     else {
     renderStats(APP.positions, APP.marketPositions, APP.v2Positions);
     const activeCount = APP.positions.length + APP.v2Positions.length + APP.marketPositions.length;
@@ -4624,6 +4630,7 @@ function switchLang(lang) {
 // ────────────────────────────────────────────
 const APP = {
   wallet: '',
+  adhoc: '',                // 正在临时查看、不在清单里的地址；空 = 看的是清单里选中的
   positions: [],            // Active V1 MetaMorpho vault positions (shares > 0)
   withdrawnPositions: [],   // Historical V1 vault positions (shares = 0)
   v2Positions: [],          // Active Morpho V2 vault positions
@@ -6452,20 +6459,16 @@ async function sendManualAlert() {
     const shortWallet = wallet ? `${wallet.slice(0, 6)}...${wallet.slice(-4)}`
                       : (isCombined() ? t('cmbScopeName') : t('unknownName'));
 
-    const v1Usd = positions.reduce((s, p) => s + (p.state?.assetsUsd || 0), 0);
-    const v2Usd = v2Positions.reduce((s, p) => s + (p.assetsUsd || 0), 0);
-    const marketSupplyUsd = marketPositions.reduce((s, p) => s + (p.supplyAssetsUsd || 0), 0);
-    const totalUsd = v1Usd + v2Usd + marketSupplyUsd;
+    const { totalUsd } = walletTotalUsd(positions, marketPositions, v2Positions);
+    const apyAll = averageApy(positions, v2Positions, marketPositions);
 
-    const v1ApySum = positions.reduce((s, p) => s + (p.vault?.state?.netApy || 0) * (p.state?.assetsUsd || 0), 0);
-    const v2ApySum = v2Positions.reduce((s, p) => s + (p.vault?.avgNetApy || p.vault?.netApy || 0) * (p.assetsUsd || 0), 0);
-    const weightedApy = (v1ApySum + v2ApySum) / Math.max(v1Usd + v2Usd, 1);
-
-    const v1TotalLiq = positions.reduce((s, p) => s + getV1TotalLiquidity(p.vault || {}), 0);
-    const v2TotalLiq = v2Positions.reduce((s, p) => s + getV2TotalLiquidity(p.vault || {}), 0);
+    const v1TotalLiq = uniqueVaults(positions).reduce((s, p) => s + getV1TotalLiquidity(p.vault || {}), 0);
+    const v2TotalLiq = uniqueVaults(v2Positions).reduce((s, p) => s + getV2TotalLiquidity(p.vault || {}), 0);
     const totalLiq = v1TotalLiq + v2TotalLiq;
 
-    const th = currentThresholds();
+    // 合计页里每个钱包用自己的阈值，并写明是谁的持仓
+    const thOf  = p => (isCombined() && wsFind(p._owner)?.thresholds) || currentThresholds();
+    const owner = p => (isCombined() && p._ownerLabel ? ` · ${escHtml(p._ownerLabel)}` : '');
     // 标记和卡片同一个判断。x：evaluateAlerts 的结果；kinds：哪几类算
     const mark = (x, icon, ...kinds) => (x.alerts.some(a => kinds.includes(a.kind)) ? ` ${icon}` : '');
 
@@ -6474,7 +6477,7 @@ async function sendManualAlert() {
     msg += line('💼 ', t('labelWallet'), `<code>${escHtml(shortWallet)}</code>\n`);
     msg += line('⏰ ', t('digTime'), new Date().toLocaleString(dateLocale()) + '\n\n');
     msg += line('📈 ', t('statTotal'), fmtUSD(totalUsd) + '\n');
-    if (v1Usd + v2Usd > 0) msg += line('💰 ', t('statApy'), (weightedApy * 100).toFixed(2) + '%\n');
+    if (apyAll != null) msg += line('💰 ', t('statApy'), fmtApy(apyAll) + '\n');
     if (totalLiq > 0) msg += line('💧 ', t('statLiq'), fmtUSD(totalLiq) + '\n');
     msg += `\n`;
 
@@ -6487,9 +6490,9 @@ async function sendManualAlert() {
         const risk = getRiskLevel(score);
         const apy = ((v.state?.netApy || 0) * 100).toFixed(2);
         const liq = fmtUSDorNA(getV1TotalLiquidity(v));
-        const al = evaluateAlerts([pos], [], [], th);
+        const al = evaluateAlerts([pos], [], [], thOf(pos));
         const liqAlert = mark(al, '⚠️', 'liqZero', 'liqLow'), apyAlert = mark(al, '⚠️', 'apyZero', 'apyLow');
-        msg += `🏦 <b>${escHtml(v.name || v.symbol)}</b>\n`;
+        msg += `🏦 <b>${escHtml(v.name || v.symbol)}</b>${owner(pos)}\n`;
         msg += line('   ', t('labelMyPosition'), fmtUSD(pos.state?.assetsUsd || 0)) + line(' | ', 'APY', `${apy}%${apyAlert}\n`);
         msg += line('   ', t('labelAvailLiq'), liq + liqAlert) + line(' | ', t('labelRiskRating'), `${risk.grade} ${risk.label}\n\n`);
       });
@@ -6504,10 +6507,10 @@ async function sendManualAlert() {
         const risk = getRiskLevel(score);
         const apy = ((v.avgNetApy || v.netApy || 0) * 100).toFixed(2);
         const liq = fmtUSDorNA(getV2TotalLiquidity(v));
-        const al = evaluateAlerts([], [pos], [], th);
+        const al = evaluateAlerts([], [pos], [], thOf(pos));
         const liqAlert = mark(al, '⚠️', 'liqZero', 'liqLow'), apyAlert = mark(al, '⚠️', 'apyZero', 'apyLow');
         const chainName = v.chain?.network || v.chain?.id || '';
-        msg += `🏦 <b>${escHtml(v.name || v.symbol || t('unknownVault'))}${chainName ? ` (${escHtml(chainName)})` : ''}</b>\n`;
+        msg += `🏦 <b>${escHtml(v.name || v.symbol || t('unknownVault'))}${chainName ? ` (${escHtml(chainName)})` : ''}</b>${owner(pos)}\n`;
         msg += line('   ', t('labelMyPosition'), fmtUSD(pos.assetsUsd || 0)) + line(' | ', 'APY', `${apy}%${apyAlert}\n`);
         msg += line('   ', t('labelAvailLiq'), liq + liqAlert) + line(' | ', t('labelRiskRating'), `${risk.grade} ${risk.label}\n\n`);
       });
@@ -6520,8 +6523,8 @@ async function sendManualAlert() {
         const loan = escHtml(mp.market?.loanAsset?.symbol || '?');
         const collateral = escHtml(mp.market?.collateralAsset?.symbol || '--');
         const hf = mp.healthFactor != null ? parseFloat(mp.healthFactor).toFixed(3) : null;
-        const hfAlert = mark(evaluateAlerts([], [], [mp], th), '🚨', 'hf');
-        msg += `📊 <b>${loan}/${collateral}</b>\n`;
+        const hfAlert = mark(evaluateAlerts([], [], [mp], thOf(mp)), '🚨', 'hf');
+        msg += `📊 <b>${loan}/${collateral}</b>${owner(mp)}\n`;
         if (mp.supplyAssetsUsd > 0) msg += `   ${t('labelSupply')}${colon()}${fmtUSD(mp.supplyAssetsUsd)} @ ${((mp.market?.state?.supplyApy || 0) * 100).toFixed(2)}% APY\n`;
         if (mp.borrowAssetsUsd > 0) msg += `   ${t('labelBorrow')}${colon()}${fmtUSD(mp.borrowAssetsUsd)} @ ${((mp.market?.state?.borrowApy || 0) * 100).toFixed(2)}% APR\n`;
         if (hf) msg += `   ${t('labelHealthFactor')}${colon()}${hf}${hfAlert}\n`;
@@ -6574,14 +6577,17 @@ function wsFind(addr) {
   const a = (addr || '').toLowerCase();
   return WSTORE.wallets.find(w => w.address === a) || null;
 }
+/** 屏幕上正在看谁：清单里的地址、WS_ALL（合计），或空（临时地址、还没选）。
+    WSTORE.current 只记清单里选中的，临时查询不改它，刷新后回到原来的钱包 */
+const scopeAddr = () => (APP.adhoc ? '' : WSTORE.current);
 function wsCurrent() {
-  return wsFind(WSTORE.current);
+  return wsFind(scopeAddr());
 }
 /** 合计作用域的哨兵值。WSTORE.current 取这个值时，作用域是「全部计入合计的
     钱包」而不是某一个钱包。刷新后 wsLoad() 会把它重置回第一个钱包 ——
     这是故意的：不让一次刷新自动打出 N×3 个请求。 */
 const WS_ALL = '*';
-const isCombined = () => WSTORE.current === WS_ALL;
+const isCombined = () => scopeAddr() === WS_ALL;
 
 /** 参与合计（敞口镜头）的钱包。观察钱包默认不进。 */
 function wsAggregated() {
@@ -6673,7 +6679,7 @@ function wsRemove(address) {
     // 删的是当前钱包时，把老键里的地址同步成新的当前钱包 ——
     // 否则旧版页面（GitHub Pages 缓存期内）还会加载那个已删除的地址
     const inp = document.getElementById('wallet-input');
-    if (inp) { inp.value = WSTORE.current; saveSettings(); }
+    if (inp && !APP.adhoc) { inp.value = WSTORE.current; saveSettings(); }
   }
   wsSave();
   return true;
@@ -6725,6 +6731,11 @@ function renderWalletSwitch() {
     $('wsel-sub').textContent  = sub(cur);
     // 整块隐藏，而不是塞一个占位符
     document.querySelector('#wsel-trig .wsel__num').style.display = has(cur) ? '' : 'none';
+  } else if (APP.adhoc) {
+    $('wsel-name').textContent = wsShortLabel(APP.adhoc);
+    $('wsel-name').removeAttribute('data-i18n');
+    $('wsel-addr').textContent = t('walletAdhocTag');
+    document.querySelector('#wsel-trig .wsel__num').style.display = 'none';
   } else {
     document.querySelector('#wsel-trig .wsel__num').style.display = '';
     $('wsel-name').setAttribute('data-i18n', 'walletPickPrompt');
@@ -6758,8 +6769,8 @@ function renderWalletSwitch() {
 
   list.innerHTML = (allRow || WSTORE.wallets.length) ? allRow + (WSTORE.wallets.length
     ? WSTORE.wallets.map(w => `
-        <button type="button" class="wsel__opt${w.address === WSTORE.current ? ' is-on' : ''}"
-                role="option" aria-selected="${w.address === WSTORE.current}"
+        <button type="button" class="wsel__opt${w.address === scopeAddr() ? ' is-on' : ''}"
+                role="option" aria-selected="${w.address === scopeAddr()}"
                 onclick="selectWallet('${w.address}')">
           <span class="wsel__id">
             <span class="wsel__name">${escHtml(w.label)}${
@@ -6836,6 +6847,7 @@ function selectWallet(address, opts = {}) {
   // 先解守卫再改作用域。反过来的话 isCombined() 已经变 false，
   // fetchPositions() 里那段解除分支就进不去，置灰会一直留着（实测过）。
   if (isCombined()) combinedApplyGuards(false);
+  APP.adhoc = '';
   WSTORE.current = w.address;
   wsSave();
   const inp = document.getElementById('wallet-input');
@@ -6850,6 +6862,7 @@ function selectWallet(address, opts = {}) {
 /** 切到合计作用域。 */
 function selectAllWallets() {
   if (wsAggregated().length < 2) return;
+  APP.adhoc = '';
   WSTORE.current = WS_ALL;
   wsSave();
   const inp = document.getElementById('wallet-input');
@@ -6876,9 +6889,9 @@ function selectAllWallets() {
 // 那个钱包。而且 20 条持仓摆完整卡片本来就没法看。
 // ════════════════════════════════════════════════════════════
 
-let _cmbSeq = 0;
-
-async function fetchCombined() {
+// opts.silent === true —— 自动刷新用：留在当前标签页，不显示加载圈；有钱包没取到时保留屏幕上的旧数字
+async function fetchCombined({ silent = false } = {}) {
+  if (silent && loudFetchRunning()) return;
   const wallets = wsAggregated();
   const box = document.getElementById('positions-container');
   if (wallets.length < 2) {
@@ -6889,80 +6902,89 @@ async function fetchCombined() {
   }
 
   const seq = nextFetchSeq();
-  const mine = ++_cmbSeq;
-  APP.wallet = '';                 // 合计态没有单一地址；自动刷新定时器也靠这个判断
-  combinedApplyGuards(true);
-  bgmCheckStatus('');
-
-  box.innerHTML = `<div class="loader-wrap"><div class="spinner"></div>
-    <div>${escHtml(t('cmbLoading', { n: wallets.length }))}</div></div>`;
-  document.getElementById('main-tabs').style.display = 'none';
-  document.getElementById('stats-grid').style.display = 'none';
-
-  const settled = await Promise.allSettled(wallets.map(w => _expoFetchOne(w.address)));
-  if (isStaleFetch(seq) || mine !== _cmbSeq) return;
-
-  const ok = [], failed = [];
-  settled.forEach((r, i) => {
-    if (r.status === 'fulfilled') ok.push({ w: wallets[i], d: r.value });
-    else failed.push(wallets[i]);
-  });
-
-  // 合并前给每条持仓打归属标记，后面按钱包分组要用
-  const v1 = [], v2 = [], mk = [];
-  for (const { w, d } of ok) {
-    const tag = p => Object.assign(p, { _owner: w.address, _ownerLabel: w.label });
-    d.v1.forEach(p => v1.push(tag(p)));
-    d.v2.forEach(p => v2.push(tag(p)));
-    d.mk.forEach(p => mk.push(tag(p)));
-    const tot = walletTotalUsd(d.v1, d.mk, d.v2);
-    w.lastTotal = tot.totalUsd;
-    w.lastCount = d.v1.length + d.v2.length + d.mk.length;
-    w.lastAt    = Date.now();
+  if (!silent) {
+    _loudFetchSeq = seq;
+    if (APP.wallet) clearScreenData();
+    APP.wallet = '';               // 合计态没有单一地址
+    clearAlerts();
+    combinedApplyGuards(true);
+    bgmCheckStatus('');
+    switchTab('positions');
+    box.innerHTML = `<div class="loader-wrap"><div class="spinner"></div>
+      <div>${escHtml(t('cmbLoading', { n: wallets.length }))}</div></div>`;
+    document.getElementById('main-tabs').style.display = 'none';
+    document.getElementById('stats-grid').style.display = 'none';
   }
-  wsSave();
 
-  // 其他页（收益 / 敞口 / 治理）读这三个数组，合并后它们照样能用
-  APP.positions = v1; APP.v2Positions = v2; APP.marketPositions = mk;
-  APP.withdrawnPositions = []; APP.v2WithdrawnPositions = [];
-  APP.lastFetch = new Date();
-  APP.allChainSlugs = [...new Set([...v1, ...v2].map(p => p.vault?.chain).concat(mk.map(p => p.market?.chain))
-    .filter(Boolean).map(c => morphoChainSlug(c.id, c.network)))];
+  try {
+    const settled = await Promise.allSettled(wallets.map(w => fetchWalletData(w.address)));
+    if (isStaleFetch(seq)) return;
 
-  // stats-grid 在合计态不显示：那格的告警数要读阈值输入框，而阈值是每钱包
-  // 一套的，合计态下框里装的是「上一次选中的那个钱包」的阈值 —— 拿它算出来
-  // 的告警数是错的。合计视图自带 KPI 条，不需要它。
-  document.getElementById('main-tabs').style.display = 'flex';
-  APP.combined = { ok, failed };
-  renderCombined(ok, failed);
-  renderWalletSwitch();
-  updateExposureBadge(0);
-  switchTab('positions');
+    const ok = [], failed = [];
+    settled.forEach((r, i) => {
+      if (r.status === 'fulfilled') ok.push({ w: wallets[i], d: r.value });
+      else failed.push(wallets[i]);
+    });
+    if (silent && failed.length) { showToast('error', t('autoRefreshFail')); return; }
+
+    for (const { w, d } of ok) {
+      // 每条持仓记下是谁的，手动摘要要用
+      [...d.v1, ...d.v2, ...d.mk].forEach(p => Object.assign(p, { _owner: w.address, _ownerLabel: w.label }));
+      rememberWalletTotal(w, d);
+    }
+    wsSave();
+    setNetworkOptions(ok.map(x => x.d));
+
+    // 敞口页要的是同一份数据，顺手画好，标签上的数字也就对了
+    _expoLast = { wallets, results: settled.map((r, i) => (r.status === 'fulfilled'
+      ? { status: r.status, value: { wallet: wallets[i].address, label: wallets[i].label, data: r.value } } : r)) };
+    drawExposure(_expoLast);
+
+    // 收益率曲线、治理页读这三个数组
+    const shown = ok.map(({ w, d }) => ({ w, d: filterByNetwork(d) }));
+    APP.positions       = shown.flatMap(x => x.d.v1);
+    APP.v2Positions     = shown.flatMap(x => x.d.v2);
+    APP.marketPositions = shown.flatMap(x => x.d.mk);
+    APP.withdrawnPositions = []; APP.v2WithdrawnPositions = [];
+    APP.lastFetch = new Date();
+    APP.combined = { ok: shown, failed };
+
+    // stats-grid 在合计态不显示：那格的告警数要读阈值输入框，而阈值是每钱包
+    // 一套的，合计态下没有「当前钱包」的阈值可用。合计视图自带 KPI 条，不需要它。
+    document.getElementById('main-tabs').style.display = 'flex';
+    document.getElementById('monitor-btn').disabled = false;
+    renderCombined(shown, failed);
+    renderWalletSwitch();
+    renderGovernanceTab();
+    if (silent && document.getElementById('tab-content-yield').classList.contains('active')) renderYieldChart();
+  } finally {
+    if (_loudFetchSeq === seq) _loudFetchSeq = 0;
+  }
 }
 
 function renderCombined(ok, failed) {
   const rows = ok.map(({ w, d }) => {
     const items = [
-      ...d.v1.map(p => ({ name: p.vault?.name, chain: p.vault?.chain?.network,
-        chainId: p.vault?.chain?.id, addr: p.vault?.address, kind: 'v1',
-        usd: p.state?.assetsUsd || 0, apy: (p.vault?.state?.netApy || 0) * 100 })),
-      ...d.v2.map(p => ({ name: p.vault?.name, chain: p.vault?.chain?.network,
-        chainId: p.vault?.chain?.id, addr: p.vault?.address, kind: 'v2',
-        usd: p.assetsUsd || 0, apy: (p.vault?.netApy || 0) * 100 })),
+      ...d.v1.map(p => ({ name: p.vault?.name, chain: p.vault?.chain,
+        url: morphoVaultUrl(p.vault?.address, p.vault?.chain?.id, p.vault?.chain?.network),
+        usd: p.state?.assetsUsd || 0, apy: p.vault?.state?.netApy })),
+      ...d.v2.map(p => ({ name: p.vault?.name, chain: p.vault?.chain,
+        url: morphoVaultUrl(p.vault?.address, p.vault?.chain?.id, p.vault?.chain?.network),
+        usd: p.assetsUsd || 0, apy: p.vault?.netApy })),
       ...d.mk.map(p => ({
-        name: `${p.market?.collateralAsset?.symbol || '?'} / ${p.market?.loanAsset?.symbol || '?'}`,
-        chain: p.market?.chain?.network, chainId: p.market?.chain?.id,
-        addr: p.market?.uniqueKey || p.market?.id, kind: 'market',
-        usd: p.supplyAssetsUsd || 0, apy: (p.market?.state?.supplyApy || 0) * 100 })),
-    ].sort((a, b) => b.usd - a.usd);
-    const total = items.reduce((sum, x) => sum + x.usd, 0);
-    const apy = total ? items.reduce((sum, x) => sum + x.apy * x.usd, 0) / total : 0;
-    return { w, items, total, apy };
+        name: `${p.market?.collateralAsset?.symbol || '?'} / ${p.market?.loanAsset?.symbol || '?'}`, chain: p.market?.chain,
+        url: morphoMarketUrl(p.market?.marketId, p.market?.chain?.id, p.market?.chain?.network),
+        usd: p.supplyAssetsUsd || 0, apy: p.supplyAssetsUsd > 0 ? p.market?.state?.supplyApy : null,
+        borrow: p.borrowAssetsUsd || 0, hf: p.healthFactor,
+        hfLow: evaluateAlerts([], [], [p], w.thresholds).alerts.some(a => a.kind === 'hf') })),   // 用这个钱包自己的阈值
+    ].sort((a, b) => Math.max(b.usd, b.borrow || 0) - Math.max(a.usd, a.borrow || 0));
+    return { w, items, total: walletTotalUsd(d.v1, d.mk, d.v2).totalUsd, apy: averageApy(d.v1, d.v2, d.mk) };
   }).sort((a, b) => b.total - a.total);
 
   const grand = rows.reduce((sum, r) => sum + r.total, 0);
   const count = rows.reduce((sum, r) => sum + r.items.length, 0);
-  const wApy  = grand ? rows.reduce((sum, r) => sum + r.apy * r.total, 0) / grand : 0;
+  const all   = k => ok.flatMap(x => x.d[k]);
+  const emptyNote = t(document.getElementById('network-select').value === 'all' ? 'cmbWalletEmpty' : 'cmbWalletEmptyNet');
 
   const warn = failed.length ? `
     <div class="expo-warn">
@@ -6980,7 +7002,7 @@ function renderCombined(ok, failed) {
       </div>
       <div class="expo-head__item">
         <span class="label">${escHtml(t('cmbWeightedApy'))}</span>
-        <span class="expo-head__v">${wApy.toFixed(2)}%</span>
+        <span class="expo-head__v">${fmtApy(averageApy(all('v1'), all('v2'), all('mk')))}</span>
         <span class="expo-head__s">${escHtml(t('cmbWeightedApySub'))}</span>
       </div>
     </div>
@@ -6998,30 +7020,28 @@ function renderCombined(ok, failed) {
             <div class="expo-row__mine">
               <span class="expo-row__usd">${fmtUSD(r.total)}</span>
               <span class="expo-row__sub">${escHtml(
-                t('cmbRowSub', { n: r.items.length, apy: r.apy.toFixed(2) }))}</span>
+                t('cmbRowSub', { n: r.items.length, apy: fmtApy(r.apy) }))}</span>
             </div>
           </div>
           <div class="expo-row__parts">
             ${r.items.length ? r.items.map(x => {
-              const slug = morphoChainSlug(x.chainId, x.chain);
-              const href = x.kind === 'market'
-                ? `https://app.morpho.org/${slug}/market/${x.addr}`
-                : `https://app.morpho.org/${slug}/vault/${x.addr}`;
-              const col = chainOf(x.chain)?.dot || 'var(--text-3)';
+              const col = chainOf(x.chain?.id)?.dot || chainOf(x.chain?.network)?.dot || 'var(--text-3)';
               return `
               <div class="expo-part">
                 <span class="expo-part__name">
                   <span class="chain-dot" style="background:${col}"></span>
-                  <a class="expo-part__link" href="${href}" target="_blank"
-                     rel="noopener">${escHtml(x.name || '')}</a>
+                  ${x.url ? `<a class="expo-part__link" href="${escHtml(x.url)}" target="_blank"
+                     rel="noopener">${escHtml(x.name || '')}</a>` : escHtml(x.name || '')}
                 </span>
                 <span class="expo-part__bar"><i style="width:${
                   r.total ? (x.usd / r.total * 100).toFixed(1) : 0}%"></i></span>
                 <span class="expo-part__usd">${fmtUSD(x.usd)}</span>
-                <span class="expo-part__solo">${x.apy.toFixed(2)}%</span>
-              </div>`;
+                <span class="expo-part__solo">${fmtApy(x.apy)}</span>
+              </div>${x.borrow > 0 ? `
+              <div class="expo-part__debt">${escHtml(t('labelBorrow'))} ${fmtUSD(x.borrow)} · ${escHtml(t('labelHealthFactor'))}
+                <b${x.hfLow ? ' class="is-low"' : ''}>${x.hf == null ? '—' : parseFloat(x.hf).toFixed(3)}</b></div>` : ''}`;
             }).join('')
-            : `<div class="expo-part__note">${escHtml(t('cmbWalletEmpty'))}</div>`}
+            : `<div class="expo-part__note">${escHtml(emptyNote)}</div>`}
           </div>
         </div>`).join('')}
     </div>
@@ -7049,9 +7069,8 @@ function walletAdhocQuery() {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) { showToast('error', t('fetchInvalidAddress')); return; }
   closeWalletSwitch();
   if (el) el.value = '';
-  // persist:false —— 临时地址不写进设置，也不进清单
-  fetchPositions({ address: a, persist: false });
-  showToast('info', t('walletAdhocToast', { addr: wsShortLabel(a) }));
+  fetchPositions({ address: a });
+  if (APP.adhoc) showToast('info', t('walletAdhocToast', { addr: wsShortLabel(a) }));
 }
 
 /** 把某个钱包的阈值填进那三个输入框（它们是 bgmGetConfig 的取值来源）。 */
@@ -7117,7 +7136,7 @@ function renderWalletManager() {
   const body = document.getElementById('wmgr-body');
   if (!body) return;
   const rows = WSTORE.wallets.map(w => `
-    <div class="wmgr__row${w.address === WSTORE.current ? ' is-current' : ''}">
+    <div class="wmgr__row${w.address === scopeAddr() ? ' is-current' : ''}">
       <div class="wmgr__rowhead">
         <input class="wmgr__labelinput" value="${escHtml(w.label)}" maxlength="24"
                aria-label="${escHtml(t('walletLabelAria'))}"
@@ -7198,7 +7217,7 @@ function wmgrSetTh(addr, key, v) {
   const n = parseFloat(v);
   if (!isNaN(n) && n >= 0) w.thresholds[key] = n;
   wsSave();
-  if (addr === WSTORE.current) applyWalletThresholds(w);   // 当前钱包要同步到输入框
+  if (addr === scopeAddr()) applyWalletThresholds(w);   // 当前钱包要同步到输入框
 }
 function wmgrSetMax(v) {
   const n = parseInt(v, 10);
@@ -7218,13 +7237,14 @@ function wmgrAdd() {
                       : 'fetchInvalidAddress', { max: WSTORE.maxWallets }));
     return;
   }
+  if (APP.adhoc && wsFind(APP.adhoc)) selectWallet(APP.adhoc);   // 把正在临时看的地址加进了清单
   renderWalletManager(); renderWalletSwitch();
   showToast('success', t('walletAdded'));
 }
 function wmgrRemove(addr) {
   const w = wsFind(addr); if (!w) return;
   if (!confirm(t('walletDelConfirm', { name: w.label }))) return;
-  const wasCurrent = WSTORE.current === w.address;
+  const wasCurrent = scopeAddr() === w.address;
   wsRemove(addr);
   renderWalletManager(); renderWalletSwitch();
   if (wasCurrent && WSTORE.current) selectWallet(WSTORE.current);
@@ -7245,32 +7265,96 @@ const isStaleFetch  = (seq) => seq !== _fetchSeq;
 // opts.address —— 显式指定要查的地址（深链用）。不传就读输入框，
 //   所有 onclick 调用方不受影响。
 // opts.silent === true —— 自动刷新用：不显示加载圈、不藏标签页，失败时保留屏幕上的旧数字。
-// opts.persist === false —— 只查不写入设置（深链的临时查询用）。
-//   否则从 Telegram 点一个别的钱包的告警进来，saveSettings() 会把那个地址
-//   永久写进 morpho_monitor_settings，悄悄替换掉你自己存的地址。
+//   地址不在清单里 = 临时查询：不写进设置，也不改清单里选中的钱包；在清单里 = 切到那个钱包。
 let _loudFetchSeq = 0;   // 正在进行的手动查询；自动刷新遇到它就让路，否则会把手动查询的结果挤掉
+const loudFetchRunning = () => _loudFetchSeq && !isStaleFetch(_loudFetchSeq);
+
+/** 取一个钱包的全部持仓，分好「持有中」和「已撤出」。单钱包页、合计页、敞口页都只从这里取，
+    不到 $1 的零碎仓位不算持有中（与 Worker 相同）。取数失败会抛错，由调用方处理。 */
+async function fetchWalletData(address) {
+  const [v1Res, mkRes, v2All] = await Promise.all([
+    gql(VAULT_POSITIONS_QUERY,  { address }),
+    gql(MARKET_POSITIONS_QUERY, { address }),
+    fetchV2Positions(address),
+  ]);
+  const v1All = v1Res?.vaultPositions?.items || [];
+  // 市场持仓的数字在 state 里，摊平一层给后面用
+  const mkAll = (mkRes?.marketPositions?.items || []).map(p => ({ ...p, ...(p.state || {}) }));
+  const held  = (shares, usd) => parseSharesToBigInt(shares) > 0n && (usd || 0) >= 1;
+
+  const chains = {};   // 每条链有几笔，网络筛选器用
+  [...v1All, ...v2All, ...mkAll].forEach(p => { const sl = positionSlug(p); if (sl) chains[sl] = (chains[sl] || 0) + 1; });
+
+  return {
+    v1: v1All.filter(p => held(p.state?.shares, p.state?.assetsUsd)),
+    v1Closed: v1All.filter(p => parseSharesToBigInt(p.state?.shares) === 0n),
+    v2: v2All.filter(p => held(p.shares, p.assetsUsd)),
+    v2Closed: v2All.filter(p => parseSharesToBigInt(p.shares) === 0n),
+    mk: mkAll.filter(p => held(p.supplyShares, p.supplyAssetsUsd) || held(p.borrowShares, p.borrowAssetsUsd)),
+    chains,
+    failedChains: v2All.failedChains || [],
+  };
+}
+
+/** 合计页里几个钱包可能持有同一个金库；按金库列表或加总时只算一次 */
+function uniqueVaults(positions) {
+  return [...new Map(positions.map(p => [`${p.vault?.chain?.id}:${(p.vault?.address || '').toLowerCase()}`, p])).values()];
+}
+
+function positionSlug(p) {
+  const c = (p.vault || p.market)?.chain;
+  return c ? morphoChainSlug(c.id, c.network) : '';
+}
+
+/** 按页面上选的网络筛选 */
+function filterByNetwork(d) {
+  const net = document.getElementById('network-select').value;
+  if (net === 'all') return d;
+  const cut = list => list.filter(p => positionSlug(p) === net);
+  return { ...d, v1: cut(d.v1), v1Closed: cut(d.v1Closed), v2: cut(d.v2), v2Closed: cut(d.v2Closed), mk: cut(d.mk) };
+}
+
+/** 网络筛选器的选项。要用筛选前的数据，否则选了 Base 之后列表里只剩 Base，再也切不回去 */
+function setNetworkOptions(datas) {
+  const n = {};
+  datas.forEach(d => Object.entries(d.chains).forEach(([sl, c]) => { n[sl] = (n[sl] || 0) + c; }));
+  APP.chainCounts   = n;
+  APP.allChainSlugs = Object.keys(n).sort();
+  renderNetSel();
+}
+
+/** 记下钱包的总额和持仓数，供切换器显示。用筛选前的数据：切换器上写的是整个钱包，不随网络筛选变 */
+function rememberWalletTotal(w, d) {
+  w.lastTotal = walletTotalUsd(d.v1, d.mk, d.v2).totalUsd;
+  w.lastCount = d.v1.length + d.v2.length + d.mk.length;
+  w.lastAt    = Date.now();
+}
+
+/** 换了查看对象：先清掉旧数据。新的没取到时，手动摘要、切语言才不会拿旧钱包的数字当成新的 */
+function clearScreenData() {
+  APP.positions = []; APP.withdrawnPositions = []; APP.v2Positions = []; APP.v2WithdrawnPositions = []; APP.marketPositions = [];
+  APP.combined = null; APP.lastFetch = null;
+}
 
 async function fetchPositions(opts = {}) {
   const silent = !!opts.silent;
-  if (silent && _loudFetchSeq && !isStaleFetch(_loudFetchSeq)) return;
+  if (silent && loudFetchRunning()) return;
+  if (isCombined() && !opts.address) return fetchCombined({ silent });
   const input = document.getElementById('wallet-input');
-  // 合计态下所有「查询 / 刷新」都走合计路径。显式传址（临时查一次）例外 ——
-  // 那是用户主动指定了单个地址，此时退出合计作用域，不然切换器会一直
-  // 声称在看合计，而屏幕上是一个地址的数据。
-  if (isCombined()) {
-    if (!opts.address) return fetchCombined();
-    WSTORE.current = '';
-    wsSave();
-    combinedApplyGuards(false);
-    renderWalletSwitch();
-  }
   const wallet = (opts.address || input.value || '').trim();
   if (!wallet || !/^0x[0-9a-fA-F]{40}$/.test(wallet)) {
     showToast('error', t('fetchInvalidAddress'));
     return;
   }
-  // 显式传址时同步到输入框，让界面显示的和实际查的是同一个
-  if (opts.address && input && !silent) input.value = wallet;
+  // 指定了地址：让钱包选择框、阈值跟着换过去，界面写的和实际查的才是同一个
+  if (opts.address && !silent) {
+    if (isCombined()) combinedApplyGuards(false);
+    const w = wsFind(wallet);
+    APP.adhoc = w ? '' : wallet.toLowerCase();
+    if (w) { WSTORE.current = w.address; wsSave(); applyWalletThresholds(w); }
+    input.value = wallet;
+    renderWalletSwitch();
+  }
 
   const seq = nextFetchSeq();
   if (!silent) _loudFetchSeq = seq;
@@ -7280,14 +7364,10 @@ async function fetchPositions(opts = {}) {
   // 时切一次就多一张一模一样的卡片；更糟的是切到一个完全无关的地址后，
   // 上一个地址的告警还挂在「警报记录」里，看着像是当前地址的问题。
   // 只在地址真的变了时清 —— 同一地址重查（点刷新、自动刷新）不该丢历史。
-  if (APP.wallet && APP.wallet !== nextWallet) {
-    APP.alertHistory = [];
-    updateAlertBadge();
-  }
-
   const walletChanged = APP.wallet !== nextWallet;
+  if (walletChanged) { clearAlerts(); clearScreenData(); }
   APP.wallet = nextWallet;
-  if (opts.persist !== false) saveSettings();
+  if (!silent && !APP.adhoc) saveSettings();
   bgmCheckStatus(nextWallet);
 
   if (!silent) document.getElementById('positions-container').innerHTML = `
@@ -7303,73 +7383,15 @@ async function fetchPositions(opts = {}) {
   if (!silent) hideTabs();
 
   try {
-    const [posData, marketPosData, allV2Raw] = await Promise.all([
-      gql(VAULT_POSITIONS_QUERY, { address: APP.wallet }),
-      gql(MARKET_POSITIONS_QUERY, { address: APP.wallet }),
-      fetchV2Positions(APP.wallet),
-    ]);
+    const data = await fetchWalletData(nextWallet);
     if (isStaleFetch(seq)) return;   // 期间又发起了一次取数，这批数据已过期
 
-    // V1 Vault positions: split into active (shares > 0) and withdrawn (shares == 0)
-    const allVaultPositions = posData?.vaultPositions?.items || [];
-    let positions = allVaultPositions.filter(p => BigInt(p.state?.shares || '0') > 0n && (p.state?.assetsUsd || 0) >= 1);
-    let withdrawnPositions = allVaultPositions.filter(p => BigInt(p.state?.shares || '0') === 0n);
+    setNetworkOptions([data]);
+    const wRec = wsFind(nextWallet);
+    if (wRec) { rememberWalletTotal(wRec, data); wsSave(); renderWalletSwitch(); }
 
-    // V2 Vault positions: already merged across chains, split active vs withdrawn
-    let v2Positions = allV2Raw.filter(p => parseSharesToBigInt(p.shares) > 0n && (p.assetsUsd || 0) >= 1);
-    let v2WithdrawnPositions = allV2Raw.filter(p => parseSharesToBigInt(p.shares) === 0n);
-
-    // Market positions: split active vs closed
-    // Morpho schema moved supply/borrow/collateral fields into state{}; flatten for downstream code.
-    const allMarketPositions = (marketPosData?.marketPositions?.items || [])
-      .map(p => ({ ...p, ...(p.state || {}) }));
-    let marketPositions = allMarketPositions.filter(
-      p => (BigInt(p.supplyShares || '0') > 0n || BigInt(p.borrowShares || '0') > 0n) &&
-           ((p.supplyAssetsUsd || 0) >= 1 || (p.borrowAssetsUsd || 0) >= 1)   // 不到 $1 的零碎仓位不显示，与 Worker 一致
-    );
-
-    // Filter by network if needed
-    const network = document.getElementById('network-select').value;
-    if (network !== 'all') {
-      const netFilter = n => morphoChainSlug(null, n) === network;
-      positions = positions.filter(p => netFilter(p.vault?.chain?.network));
-      withdrawnPositions = withdrawnPositions.filter(p => netFilter(p.vault?.chain?.network));
-      v2Positions = v2Positions.filter(p => netFilter(p.vault?.chain?.network));
-      v2WithdrawnPositions = v2WithdrawnPositions.filter(p => netFilter(p.vault?.chain?.network));
-      marketPositions = marketPositions.filter(p => netFilter(p.market?.chain?.network));
-    }
-
-    // 网络筛选器的选项来自**未筛选**的结果 —— 取筛选后的会导致选了 Base
-    // 之后列表里只剩 Base，再也切不回去。所以在 netFilter 之前先记下来。
-    {
-      const cnt = {};
-      const bump = sl => { if (sl) cnt[sl] = (cnt[sl] || 0) + 1; };
-      allVaultPositions.forEach(p => p.vault && bump(morphoChainSlug(p.vault.chain?.id, p.vault.chain?.network)));
-      allV2Raw.forEach(p => p.vault && bump(morphoChainSlug(p.vault.chain?.id, p.vault.chain?.network)));
-      allMarketPositions.forEach(p => p.market && bump(morphoChainSlug(p.market.chain?.id, p.market.chain?.network)));
-      APP.chainCounts   = cnt;
-      APP.allChainSlugs = Object.keys(cnt).sort();
-      if (typeof renderNetSel === 'function') renderNetSel();
-    }
-
-    APP.positions = positions;
-    APP.withdrawnPositions = withdrawnPositions;
-    APP.v2Positions = v2Positions;
-    APP.v2WithdrawnPositions = v2WithdrawnPositions;
-    APP.marketPositions = marketPositions;
-    APP.lastFetch = new Date();
-
-    // 记下这个钱包的总额和持仓数，供切换器显示。用 walletTotalUsd() ——
-    // 和首屏统计卡同一个公式，不另算一遍。
-    const wRec = wsFind(APP.wallet);
-    if (wRec) {
-      wRec.lastTotal = walletTotalUsd(positions, marketPositions, v2Positions).totalUsd;
-      wRec.lastCount = positions.length + v2Positions.length + marketPositions.length;
-      wRec.lastAt    = Date.now();
-      wsSave();
-      renderWalletSwitch();
-    }
-    APP.failedChains = allV2Raw.failedChains || [];
+    const { v1: positions, v1Closed: withdrawnPositions, v2: v2Positions, v2Closed: v2WithdrawnPositions, mk: marketPositions, failedChains } = filterByNetwork(data);
+    Object.assign(APP, { positions, withdrawnPositions, v2Positions, v2WithdrawnPositions, marketPositions, failedChains, lastFetch: new Date() });
     // 交易流水要重取：持仓变了而流水没变，新存入的钱会被算成收益。换了钱包才重置所选区间
     PNL_STATE.txWallet = null;
     if (walletChanged) { PNL_STATE.range = 'ALL'; PNL_STATE.page = 1; }
@@ -7877,14 +7899,19 @@ function walletTotalUsd(positions = [], marketPositions = [], v2Positions = []) 
   return { vaultUsd, v2Usd, marketSupplyUsd, totalUsd: vaultUsd + v2Usd + marketSupplyUsd };
 }
 
-function renderStats(positions, marketPositions = [], v2Positions = []) {
-  const { vaultUsd, v2Usd, totalUsd } = walletTotalUsd(positions, marketPositions, v2Positions);
+/** 按金额加权的平均 APY（小数）。金库和借贷市场的存款都算；没取到 APY 的不参与，全都没有时返回 null */
+function averageApy(v1 = [], v2 = [], mk = []) {
+  let usd = 0, sum = 0;
+  const add = (u, apy) => { if (u > 0 && apy != null) { usd += u; sum += u * apy; } };
+  v1.forEach(p => add(p.state?.assetsUsd, p.vault?.state?.netApy));
+  v2.forEach(p => add(p.assetsUsd, p.vault?.netApy));
+  mk.forEach(p => add(p.supplyAssetsUsd, p.market?.state?.supplyApy));
+  return usd ? sum / usd : null;
+}
+const fmtApy = apy => (apy == null ? '—' : `${(apy * 100).toFixed(2)}%`);
 
-  const allActiveUsd = vaultUsd + v2Usd || 1;
-  const weightedApy = (
-    positions.reduce((s, p) => s + (p.vault?.state?.netApy || 0) * (p.state?.assetsUsd || 0), 0) +
-    v2Positions.reduce((s, p) => s + (p.vault?.netApy || 0) * (p.assetsUsd || 0), 0)
-  ) / allActiveUsd;
+function renderStats(positions, marketPositions = [], v2Positions = []) {
+  const { totalUsd } = walletTotalUsd(positions, marketPositions, v2Positions);
 
   const { alerts, missing } = evaluateAlerts(positions, v2Positions, marketPositions, currentThresholds());
   const alertCount = alerts.length;
@@ -7892,7 +7919,7 @@ function renderStats(positions, marketPositions = [], v2Positions = []) {
   const totalCount = positions.length + v2Positions.length + marketPositions.length;
   document.getElementById('stat-total').textContent = fmtUSD(totalUsd);
   document.getElementById('stat-vaults').textContent = `${t('statPositions', { n: totalCount })}`;
-  document.getElementById('stat-apy').textContent = `${(weightedApy * 100).toFixed(2)}%`;
+  document.getElementById('stat-apy').textContent = fmtApy(averageApy(positions, v2Positions, marketPositions));
   document.getElementById('stat-alerts').textContent = alertCount;
   document.getElementById('stat-alert-desc').textContent = alertCount > 0 ? `${t('statNeedAttention', { n: alertCount })}`
     : missing.length ? missingText(missing) : t('statNormal');   // 有数据没取到时不能写「无异常」
@@ -7980,8 +8007,8 @@ function renderAlerts() {
   if (APP.alertHistory.length === 0) {
     document.getElementById('alerts-container').innerHTML = `
       <div class="empty-state">
-        <div class="empty-title">${t('alertsPanelEmpty')}</div>
-        <div class="empty-desc">${t('alertsPanelEmptyDesc')}</div>
+        <div class="empty-title">${t(isCombined() ? 'cmbAlertsOffTitle' : 'alertsPanelEmpty')}</div>
+        <div class="empty-desc">${t(isCombined() ? 'cmbWhyAlerts' : 'alertsPanelEmptyDesc')}</div>
       </div>`;
     return;
   }
@@ -8010,6 +8037,13 @@ function renderAlerts() {
     </div>`;
   }).join('');
   document.getElementById('alerts-container').innerHTML = `<div class="alert-panel">${html}</div>`;
+}
+
+/** 换钱包、进出合计页时清空，别把上一个钱包的警报留在页面上 */
+function clearAlerts() {
+  APP.alertHistory = [];
+  renderAlerts();
+  updateAlertBadge();
 }
 
 function updateAlertBadge() {
@@ -8329,8 +8363,8 @@ async function autoRefreshTick() {
   APP.autoRefreshing = true;
   try {
     // 合计态没有单一地址，整体重取一遍；单钱包走手动查询同一条路，网络筛选和统计口径才不会分叉
-    if (isCombined()) await fetchCombined();
-    else if (APP.wallet) await fetchPositions({ address: APP.wallet, persist: false, silent: true });
+    if (isCombined()) await fetchCombined({ silent: true });
+    else if (APP.wallet) await fetchPositions({ address: APP.wallet, silent: true });
   } finally {
     APP.autoRefreshing = false;
     APP.nextRefreshAt = Date.now() + autoRefreshSec() * 1000;
@@ -8413,23 +8447,6 @@ function switchTab(name) {
 const EXPO_SHARE_WARN = 0.20;   // 占金库 TVL 达此比例 → 提示
 let _expoSeq = 0;
 
-/** 取一个钱包的全部持仓（V1 vault / V2 / 市场），失败抛错由上层收集 */
-async function _expoFetchOne(addr) {
-  const [posData, marketPosData, v2Raw] = await Promise.all([
-    gql(VAULT_POSITIONS_QUERY,  { address: addr }),
-    gql(MARKET_POSITIONS_QUERY, { address: addr }),
-    fetchV2Positions(addr),
-  ]);
-  const v1 = (posData?.vaultPositions?.items || [])
-    .filter(p => BigInt(p.state?.shares || '0') > 0n && (p.state?.assetsUsd || 0) >= 1);
-  const v2 = v2Raw
-    .filter(p => parseSharesToBigInt(p.shares) > 0n && (p.assetsUsd || 0) >= 1);
-  const mk = (marketPosData?.marketPositions?.items || [])
-    .map(p => ({ ...p, ...(p.state || {}) }))
-    .filter(p => (p.supplyAssetsUsd || 0) >= 1);
-  return { v1, v2, mk, failedChains: v2Raw.failedChains || [] };
-}
-
 /** 把多个钱包的持仓按「金库 + 链」归并 */
 function _expoAggregate(perWallet) {
   const byVault = new Map();
@@ -8467,7 +8484,7 @@ function _expoAggregate(perWallet) {
     }
     // 市场持仓：没有「金库 TVL」概念，集中度不适用，只算退出覆盖率
     for (const p of data.mk) {
-      const m = p.market; if (!m) continue;
+      const m = p.market; if (!m || !(p.supplyAssetsUsd >= 1)) continue;   // 敞口只看存进去的钱，纯借款不算
       put(`mk:${(m.marketId || '').toLowerCase()}:${m.chain?.id}`, {
         kind: 'market',
         name: `${m.collateralAsset?.symbol || '?'} / ${m.loanAsset?.symbol || '?'}`,
@@ -8516,7 +8533,7 @@ async function renderExposureTab() {
   // 缺席的钱包会让合计敞口偏低，算出一个虚假的「安全」。这比漏报更危险，
   // 因为你会以为已经检查过了。所以失败的钱包要点名列出来。
   const results = await Promise.allSettled(
-    wallets.map(w => _expoFetchOne(w.address).then(data => ({ wallet: w.address, label: w.label, data })))
+    wallets.map(w => fetchWalletData(w.address).then(data => ({ wallet: w.address, label: w.label, data })))
   );
   if (seq !== _expoSeq) return;   // 期间又切了一次，这批数据已过期
   _expoLast = { wallets, results };
@@ -8659,7 +8676,7 @@ function updateExposureBadge(n) {
 function renderGovernanceTab() {
   const container = document.getElementById('governance-container');
   if (!container) return;
-  const allV2  = APP.v2Positions || [];
+  const allV2  = uniqueVaults(APP.v2Positions);
   const locale = dateLocale();
 
   if (allV2.length === 0) {
@@ -9767,9 +9784,9 @@ let _bgmSeq = 0;
       //      两条路径耦合在一个 DOM 值上
       // 改成显式传址、立即调用。这个函数体本身就在同步初始化流程里跑
       // （loadSettings 之后），fetchPositions 需要的容器都在上方标记里，
-      // 不需要等。persist:false 是为了不把这个临时地址写进设置。
+      // 不需要等。不在清单里的地址按临时查询处理，不写进设置。
       if (typeof fetchPositions === 'function') {
-        fetchPositions({ address: walletParam, persist: false });
+        fetchPositions({ address: walletParam });
       }
     }
 
