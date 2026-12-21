@@ -1,0 +1,3 @@
+#!/bin/sh
+# 提交前自动检查页面。新克隆的仓库要先运行：git config core.hooksPath .githooks
+exec python3 check.py
