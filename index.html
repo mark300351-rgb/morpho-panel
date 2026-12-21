@@ -2928,7 +2928,7 @@ body > * { position: relative; z-index: 1; }
 
 /* ── 网络筛选器（紧凑下拉 · 数据驱动）─────────────────────
    一开始我做成了分段控件，理由「只有 5 个互斥选项」—— 那是错的：
-   5 是当前筛选列表的数量，不是领域的数量。MORPHO_CHAIN_SLUG 里有
+   5 是当前筛选列表的数量，不是领域的数量。CHAINS 里有
    **12 条链**且 Morpho 还在加，分段放 12 个要约 1100px，根本放不下，
    而且每加一条链都要改标记。实测分段在桌面占 546px，把「自动刷新」
    挤到了第二行。
@@ -3695,15 +3695,15 @@ input:focus, select:focus, textarea:focus {
         <div class="config-row" style="margin-top:12px">
           <div class="field-group narrow">
             <label data-i18n="labelLiqTh">⚠️ 流动性警戒线（USD）</label>
-            <input type="number" id="liq-threshold" value="200000" placeholder="200000" />
+            <input type="number" id="liq-threshold" />
           </div>
           <div class="field-group narrow">
             <label data-i18n="labelApyTh">📉 APY 警戒线（%）</label>
-            <input type="number" id="apy-threshold" value="5" placeholder="5" step="0.1" />
+            <input type="number" id="apy-threshold" step="0.1" />
           </div>
           <div class="field-group narrow">
             <label data-i18n="labelPenTh">💸 罚金上限（%）</label>
-            <input type="number" id="pen-threshold" value="0.1" placeholder="0.1" step="0.01" min="0" />
+            <input type="number" id="pen-threshold" step="0.01" min="0" />
           </div>
         </div>
         <div style="font-size:11px;color:var(--text-3);line-height:1.6;margin-top:6px" data-i18n="thZeroHint">填 0 表示关闭这一项的提醒</div>
@@ -3744,7 +3744,7 @@ input:focus, select:focus, textarea:focus {
           <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
             <div style="flex:0 1 140px">
               <label for="bgm-th-hf" style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px" data-i18n="bgmThHf">💔 健康因子警戒线</label>
-              <input id="bgm-th-hf" type="number" step="0.1" min="0" value="1.2" style="width:100%;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);outline:none;margin-top:3px;box-sizing:border-box">
+              <input id="bgm-th-hf" type="number" step="0.1" min="0" style="width:100%;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);outline:none;margin-top:3px;box-sizing:border-box">
             </div>
             <form id="bgm-login" onsubmit="event.preventDefault();bgmLogin()" style="display:none;flex:1 1 240px;max-width:340px">
               <label for="bgm-code" style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px" data-i18n="bgmCode">验证码（2FA）</label>
@@ -3845,13 +3845,13 @@ input:focus, select:focus, textarea:focus {
              updateThresholdChip() when the inputs change. -->
         <div id="threshold-chip" class="threshold-chip" style="display:none">
           <span class="threshold-chip-label" data-i18n="thresholdLabel">阈值</span>
-          <span id="threshold-chip-liq">$200K</span>
+          <span id="threshold-chip-liq"></span>
           <span class="threshold-chip-sep">·</span>
-          <span id="threshold-chip-apy">5%</span>
+          <span id="threshold-chip-apy"></span>
           <span class="threshold-chip-sep">·</span>
-          <span id="threshold-chip-hf">HF 1.2</span>
+          <span id="threshold-chip-hf"></span>
           <span class="threshold-chip-sep">·</span>
-          <span id="threshold-chip-pen">罚金 0.1%</span>
+          <span id="threshold-chip-pen"></span>
         </div>
       </div>
     </div>
@@ -3993,7 +3993,7 @@ input:focus, select:focus, textarea:focus {
 // ────────────────────────────────────────────
 // Version
 // ────────────────────────────────────────────
-const APP_VERSION = '3.3.0';  // 2026-12-21 — 全栈审计第二期第一批（与 Worker 3.3.0 同号）
+const APP_VERSION = '3.4.0';  // 2026-12-21 — 全栈审计第二期第二批（与 Worker 3.4.0 同号）
 // 前后端统一编号、一起升，所以这里就是 APP_VERSION 本身。
 // 顶栏只显示一个版本号；线上后台报的号跟它不一样时，那个号后面加一个 ⚠️，
 // 具体差在哪写在 title 里 —— 不再并排摆两个数字让人猜该看哪个。
@@ -4182,7 +4182,7 @@ const I18N = {
     govAfterTpl:'{dur}后生效', govBufferedHint:'提前公示，你有时间决定是否撤出',
     govAllAbdicated:'所有权限都已永久放弃 — 管理人无法再改动这个 Vault 的任何参数。',
     govPendingTitle:'已提交、等待生效的改动', govPendingMoreTpl:'还有 {n} 项',
-    govListingStatus:'Morpho 官方状态', govListed:'已收录', govSinceTpl:'（{date} 起）',
+    govListingStatus:'Morpho 官方状态', govListed:'已收录',
     govDueNow:'已到期 · 随时可执行', govInHoursTpl:'{n} 小时后生效', govInDaysTpl:'{n} 天后生效',
     // Governance tab (cross-vault)
     govTabNoV2:'暂无 V2 持仓', govTabNoV2Desc:'需要先查询持有 V2 vault 后才有治理提案时间轴',
@@ -4203,8 +4203,8 @@ const I18N = {
     chipLiq:'流动性',
     chipOffTpl:'{name} 已关闭',
     labelOff:'已关闭',
-    labelZero:'已经为零',
-    thZeroHint:'流动性、APY、健康因子填 0 表示关闭这一项「低于阈值」的提醒（流动性或 APY 真的变成零时仍会提醒）。罚金上限填 0 表示有任何罚金都提醒。',
+
+    thZeroHint:'填 0 表示关闭这一项提醒（流动性或 APY 真的变成零时仍会提醒）。想在有任何罚金时都提醒，把罚金上限填成 0.01。',
     chainFailTitle:'有的链没有取到数据',
     chainFailDesc:'{chains} 的 V2 持仓没有取到，下面的金额可能偏低。稍后再查询一次。',
     autoRefreshFail:'❌ 自动刷新失败，页面显示的是上一次的数字',
@@ -4297,7 +4297,8 @@ const I18N = {
     // Risk levels
     riskMinimal:'极低风险', riskLow:'低风险', riskModerate:'中等风险', riskHigh:'较高风险', riskCritical:'高风险',
     // Alert types
-    alertLiqTitle:'流动性不足警报', alertApyTitle:'APY 过低警报', alertRiskTitle:'高风险敞口警报',
+    alLiqZero:'可提流动性为零', alLiqLow:'流动性低于阈值', alApyZero:'APY 为零', alApyLow:'APY 低于阈值', alPenalty:'全部取出需付罚金', alPenaltyVal:'预计 {fee}（{pct}%），上限 {limit}%', alHf:'健康因子低于阈值', alUtilCrit:'资金利用率超过 99%，可能取不出来',
+    alUtilHigh:'资金利用率超过 95%', alWarn:'Morpho 官方警告', alRisk:'风险评分过高', alRiskNote:'页面自己的评分，不推送', alMissing:'{list}没取到，暂不判断', allocSmall:'其他', allocSmallSub:'{n} 个不到 $100K 的市场', govUnlisted:'未收录',
     // Metric labels
     labelMyPosition:'我的持仓', labelAvgApy:'均值', labelAvailLiq:'可用流动性', 
     labelPerfFee:'绩效费', labelMgmtFee:'管理费',
@@ -4512,7 +4513,7 @@ const I18N = {
     govAfterTpl:'{dur}後生效', govBufferedHint:'提前公示，你有時間決定是否撤出',
     govAllAbdicated:'所有權限都已永久放棄 — 管理人無法再改動這個 Vault 的任何參數。',
     govPendingTitle:'已提交、等待生效的改動', govPendingMoreTpl:'還有 {n} 項',
-    govListingStatus:'Morpho 官方狀態', govListed:'已收錄', govSinceTpl:'（{date} 起）',
+    govListingStatus:'Morpho 官方狀態', govListed:'已收錄',
     govDueNow:'已到期 · 隨時可執行', govInHoursTpl:'{n} 小時後生效', govInDaysTpl:'{n} 天後生效',
     // Governance tab (cross-vault)
     govTabNoV2:'暫無 V2 持倉', govTabNoV2Desc:'需要先查詢持有 V2 vault 後才有治理提案時間軸',
@@ -4533,8 +4534,8 @@ const I18N = {
     chipLiq:'流動性',
     chipOffTpl:'{name} 已關閉',
     labelOff:'已關閉',
-    labelZero:'已經為零',
-    thZeroHint:'流動性、APY、健康因子填 0 表示關閉這一項「低於閾值」的提醒（流動性或 APY 真的變成零時仍會提醒）。罰金上限填 0 表示有任何罰金都提醒。',
+
+    thZeroHint:'填 0 表示關閉這一項提醒（流動性或 APY 真的變成零時仍會提醒）。想在有任何罰金時都提醒，把罰金上限填成 0.01。',
     chainFailTitle:'有的鏈沒有取到數據',
     chainFailDesc:'{chains} 的 V2 持倉沒有取到，下面的金額可能偏低。稍後再查詢一次。',
     autoRefreshFail:'❌ 自動刷新失敗，頁面顯示的是上一次的數字',
@@ -4626,7 +4627,8 @@ const I18N = {
     // Risk levels
     riskMinimal:'極低風險', riskLow:'低風險', riskModerate:'中等風險', riskHigh:'較高風險', riskCritical:'高風險',
     // Alert types
-    alertLiqTitle:'流動性不足警報', alertApyTitle:'APY 過低警報', alertRiskTitle:'高風險敞口警報',
+    alLiqZero:'可提流動性為零', alLiqLow:'流動性低於閾值', alApyZero:'APY 為零', alApyLow:'APY 低於閾值', alPenalty:'全部取出需付罰金', alPenaltyVal:'預計 {fee}（{pct}%），上限 {limit}%', alHf:'健康因子低於閾值', alUtilCrit:'資金利用率超過 99%，可能取不出來',
+    alUtilHigh:'資金利用率超過 95%', alWarn:'Morpho 官方警告', alRisk:'風險評分過高', alRiskNote:'頁面自己的評分，不推送', alMissing:'{list}沒取到，暫不判斷', allocSmall:'其他', allocSmallSub:'{n} 個不到 $100K 的市場', govUnlisted:'未收錄',
     // Metric labels
     labelMyPosition:'我的持倉', labelAvgApy:'均值', labelAvailLiq:'可用流動性', 
     labelPerfFee:'績效費', labelMgmtFee:'管理費',
@@ -4841,7 +4843,7 @@ const I18N = {
     govAfterTpl:'After {dur}', govBufferedHint:'Announced in advance — you have time to decide whether to exit',
     govAllAbdicated:'All powers permanently abdicated — the curator can no longer change any parameter of this vault.',
     govPendingTitle:'Submitted, awaiting execution', govPendingMoreTpl:'{n} more',
-    govListingStatus:'Morpho listing status', govListed:'Listed', govSinceTpl:'(since {date})',
+    govListingStatus:'Morpho listing status', govListed:'Listed',
     govDueNow:'Due — executable now', govInHoursTpl:'in {n}h', govInDaysTpl:'in {n}d',
     // Governance tab (cross-vault)
     govTabNoV2:'No V2 positions', govTabNoV2Desc:'The governance timeline appears once you hold V2 vault positions',
@@ -4862,8 +4864,8 @@ const I18N = {
     chipLiq:'Liquidity',
     chipOffTpl:'{name} off',
     labelOff:'off',
-    labelZero:'now zero',
-    thZeroHint:'Set liquidity, APY or health factor to 0 to turn off its “below threshold” alert (you are still alerted if liquidity or APY actually reaches zero). A penalty limit of 0 alerts on any penalty.',
+
+    thZeroHint:'Set a value to 0 to turn off that alert (you are still alerted if liquidity or APY actually reaches zero). To be alerted on almost any penalty, set the penalty limit to 0.01.',
     chainFailTitle:'Some chains did not load',
     chainFailDesc:'V2 positions on {chains} could not be loaded, so the totals below may be too low. Try again shortly.',
     autoRefreshFail:'❌ Auto-refresh failed. The page still shows the previous numbers.',
@@ -4955,7 +4957,8 @@ const I18N = {
     // Risk levels
     riskMinimal:'Minimal Risk', riskLow:'Low Risk', riskModerate:'Moderate Risk', riskHigh:'High Risk', riskCritical:'Critical Risk',
     // Alert types
-    alertLiqTitle:'Low Liquidity Alert', alertApyTitle:'Low APY Alert', alertRiskTitle:'High Risk Alert',
+    alLiqZero:'No withdrawable liquidity', alLiqLow:'Liquidity below threshold', alApyZero:'APY is zero', alApyLow:'APY below threshold', alPenalty:'Full withdrawal incurs a penalty', alPenaltyVal:'about {fee} ({pct}%), limit {limit}%', alHf:'Health factor below threshold', alUtilCrit:'Utilization above 99%, withdrawals may fail',
+    alUtilHigh:'Utilization above 95%', alWarn:'Morpho warning', alRisk:'High risk score', alRiskNote:'page-only score, not sent to Telegram', alMissing:'No data for {list}, not checked', allocSmall:'Other', allocSmallSub:'{n} markets under $100K', govUnlisted:'Not listed',
     // Metric labels
     labelMyPosition:'My Position', labelAvgApy:'Avg', labelAvailLiq:'Available Liq.', 
     labelPerfFee:'Perf. Fee', labelMgmtFee:'Mgmt Fee',
@@ -5134,6 +5137,50 @@ const APP = {
 };
 
 // ────────────────────────────────────────────
+// 链信息表：全页只在这里写链的信息，加一条链就是加一行。
+//   slug  Morpho 网站地址里的写法（2026-12-21 逐条打开核对；不是链名的小写，例如 OP Mainnet 是 opmainnet）。
+//         Worker 的 MORPHO_CHAIN_SLUG 要一致，parity_test.mjs 会比对
+//   name  Read API 返回的链名    label 页面显示的名称    dot 品牌色，没有就用中性色
+//   tx    区块浏览器的交易地址    llama DefiLlama 的链名，没有就不查历史价格
+//   rpc   公共节点，没有就不能用实时余额，沿用接口的数值。新网站要同时加进 CSP（check.py 会检查）
+// 表里没有的链照常取数，只是显示原名、没有品牌色和浏览器链接
+// ────────────────────────────────────────────
+const CHAINS = {
+  1: { slug: 'ethereum', name: 'Ethereum', label: 'Ethereum', dot: 'var(--chain-ethereum, #627eea)', tx: 'https://etherscan.io/tx/', llama: 'ethereum',
+    rpc: ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com', 'https://rpc.ankr.com/eth'] },
+  8453: { slug: 'base', name: 'Base', label: 'Base', dot: 'var(--chain-base, #0052ff)', tx: 'https://basescan.org/tx/', llama: 'base',
+    rpc: ['https://base-rpc.publicnode.com', 'https://base.llamarpc.com', 'https://mainnet.base.org'] },
+  42161: { slug: 'arbitrum', name: 'Arbitrum One', label: 'Arbitrum', dot: 'var(--chain-arbitrum, #28a0f0)', tx: 'https://arbiscan.io/tx/', llama: 'arbitrum',
+    rpc: ['https://arbitrum-one-rpc.publicnode.com', 'https://arb1.arbitrum.io/rpc', 'https://arbitrum.llamarpc.com'] },
+  137: { slug: 'polygon', name: 'Polygon', label: 'Polygon', dot: '#8247e5', tx: 'https://polygonscan.com/tx/', llama: 'polygon',
+    rpc: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com', 'https://polygon.llamarpc.com'] },
+  10: { slug: 'opmainnet', name: 'OP Mainnet', label: 'Optimism', dot: '#ff0420', tx: 'https://optimistic.etherscan.io/tx/', llama: 'optimism',
+    rpc: ['https://optimism-rpc.publicnode.com', 'https://mainnet.optimism.io', 'https://optimism.llamarpc.com'] },
+  130: { slug: 'unichain', name: 'Unichain', label: 'Unichain', tx: 'https://uniscan.xyz/tx/', llama: 'unichain',
+    rpc: ['https://unichain-rpc.publicnode.com', 'https://mainnet.unichain.org'] },
+  480: { slug: 'world-chain', name: 'World Chain', label: 'World Chain', tx: 'https://worldscan.org/tx/', llama: 'wc',
+    rpc: ['https://worldchain-mainnet.g.alchemy.com/public'] },
+  143: { slug: 'monad', name: 'Monad', label: 'Monad', dot: 'var(--chain-monad, #836ef9)', tx: 'https://monadscan.com/tx/', llama: 'monad' },
+  999: { slug: 'hyperevm', name: 'HyperEVM', label: 'HyperEVM', tx: 'https://hyperevmscan.io/tx/', llama: 'hyperliquid' },
+  747474: { slug: 'katana', name: 'Katana', label: 'Katana', tx: 'https://katanascan.com/tx/', llama: 'katana' },
+  988: { slug: 'stable', name: 'Stable', label: 'Stable', tx: 'https://stablescan.xyz/tx/' },
+  4217: { slug: 'tempo', name: 'Tempo Mainnet', label: 'Tempo', tx: 'https://explore.tempo.xyz/tx/' },
+  4663: { slug: 'robinhood-chain', name: 'Robinhood Chain', label: 'Robinhood Chain', tx: 'https://robinhoodchain.blockscout.com/tx/' },
+  5042: { slug: 'arc', name: 'Arc', label: 'Arc', tx: 'https://explorer.arc.io/tx/' },
+  196: { slug: 'xlayer', name: 'X Layer', label: 'X Layer', tx: 'https://www.oklink.com/xlayer/tx/' },
+};
+/** 用链 id 或链名（Read API 的名称、显示名、slug 都行）找到那一行；没有返回 undefined */
+function chainOf(x) {
+  if (CHAINS[x]) return CHAINS[x];
+  const n = String(x || '').toLowerCase();
+  return Object.values(CHAINS).find(c => [c.slug, c.name.toLowerCase(), c.label.toLowerCase()].includes(n));
+}
+
+// 默认阈值：全页只在这里写。Worker 的 THRESHOLD_DEFAULTS 要一致，parity_test.mjs 会比对
+const DEFAULT_THRESHOLDS = { liquidity: 200000, apy: 5, healthFactor: 1.2, penalty: 0.1 };
+const TH_INPUT = { liquidity: 'liq-threshold', apy: 'apy-threshold', healthFactor: 'bgm-th-hf', penalty: 'pen-threshold' };
+
+// ────────────────────────────────────────────
 // Settings (localStorage persistence)
 // ────────────────────────────────────────────
 function saveSettings() {
@@ -5152,6 +5199,10 @@ function saveSettings() {
 }
 
 function loadSettings() {
+  for (const [k, id] of Object.entries(TH_INPUT)) {
+    const el = document.getElementById(id);
+    el.value = el.placeholder = DEFAULT_THRESHOLDS[k];
+  }
   try {
     const s = JSON.parse(localStorage.getItem('morpho_monitor_settings') || '{}');
     if (s.wallet) document.getElementById('wallet-input').value = s.wallet;
@@ -5304,7 +5355,7 @@ function _mmSlot() {
 }
 function _mmRelease() { const n = _mmQueue.shift(); if (n) n(); else _mmActive--; }
 
-// tries：Merkl 奖励是可有可无的数据，只试 1 次，它出问题时不拖慢整页（失败按 0 奖励处理）
+// tries：Merkl 奖励是可有可无的数据，只试 1 次，它出问题时不拖慢整页（失败记为「不知道」，见 rewardUnknown）
 async function mmRest(path, base = MM_READ_API, tries = 3) {
   let lastErr;
   for (let i = 0; i < tries; i++) {
@@ -5353,7 +5404,8 @@ function mmUnits(raw, decimals) {
   const b = BigInt(raw), d = 10n ** BigInt(decimals);
   return Number(b / d) + Number(b % d) / Number(d);
 }
-const mmUsd = (amount, px) => (px == null ? null : amount * px);
+const mmNum = (raw, decimals) => (raw == null ? null : mmUnits(raw, decimals));   // 接口没给就是 null，不当成 0
+const mmUsd = (amount, px) => (amount == null || px == null ? null : amount * px);
 const mmWad = raw => (raw == null ? 0 : mmUnits(raw, 18));
 // increase_timelock → IncreaseTimelock，与 GraphQL pendingConfigs.functionName 的写法一致
 const mmPascal = s => String(s || '').replace(/(^|_)([a-z])/g, (_, __, c) => c.toUpperCase());
@@ -5402,10 +5454,10 @@ async function mmRewards(cid, vaultAddr) {
     return [...bySym].map(([symbol, supplyApr]) => ({ asset: { symbol }, supplyApr }));
   } catch (e) {
     console.warn(`[merkl] ${cid}:${vaultAddr}: ${e.message}`);
-    return [];
+    return null;   // 没查到，不等于没有奖励
   }
 }
-const mmRewardSum = rewards => rewards.reduce((s, r) => s + r.supplyApr, 0);
+const mmRewardSum = rewards => (rewards || []).reduce((s, r) => s + r.supplyApr, 0);
 
 // 每天的奖励年化（小数），用于收益率曲线。Merkl 每日记录取 avg，剔除 hasUntrustedContribution 的记录
 async function mmRewardByDay(cid, vaultAddr) {
@@ -5432,10 +5484,9 @@ async function mmRewardByDay(cid, vaultAddr) {
 }
 
 // ── 历史价格（DefiLlama，Read API 的价格也来自它）：一个代币一次请求，按天取 ──
-const MM_LLAMA_CHAIN = { 1: 'ethereum', 8453: 'base', 42161: 'arbitrum', 143: 'monad', 10: 'optimism', 137: 'polygon', 130: 'unichain', 747474: 'katana' };
 async function mmPriceAt(cid, addr, startTs) {
   const [now, tok] = await Promise.all([mmPrice(cid, addr), mmToken(cid, addr)]);
-  const key = MM_LLAMA_CHAIN[cid];
+  const key = CHAINS[cid]?.llama;   // 链信息表在 index.html
   // 稳定币直接用现价：价格源之间 0.03% 的噪声放在几十万美元的组合上，会盖过一个月的真实收益
   if (!key || (tok?.tags || []).includes('stablecoin')) return () => now;
   const days = Math.min(400, Math.ceil((Date.now() / 1000 - startTs) / 86400) + 2);
@@ -5545,12 +5596,14 @@ async function mmV1Vault(cid, addr, asset, { light = false } = {}) {
     mmListed('vaults-v1', cid),
   ]);
   const n = raw => mmUnits(raw || '0', asset.decimals), px = asset.price.usd;
-  const total = n(state.total_assets);
+  const total = n(state.total_assets), withdrawable = mmNum(state.withdrawable_assets, asset.decimals);
+  const reward = mmRewardSum(rewards) > 10 ? [] : rewards || [];   // 超过 10 倍（1000%）的奖励是异常数据，不计。与 Worker 的 apyPct 同口径
   const out = {
     address: vault.address, name: vault.name, symbol: vault.symbol, chain, asset,
-    liquidity: { underlying: null, usd: 0 },
-    state: { netApy: apy == null ? null : apy + mmRewardSum(rewards), netApyExcludingRewards: apy, totalAssetsUsd: mmUsd(total, px),
-      fee: mmWad(vault.fee_wad), curator: vault.curator, allRewards: rewards, allocation: [] },
+    withdrawableUsd: mmUsd(withdrawable, px),   // 当下可提总额；null = 没取到
+    rewardUnknown: rewards == null,
+    state: { netApy: apy == null ? null : apy + mmRewardSum(reward), netApyExcludingRewards: apy, totalAssetsUsd: mmUsd(total, px),
+      fee: mmWad(vault.fee_wad), curator: vault.curator, allRewards: reward, allocation: [] },
     warnings: [], metadata: { description: null },
   };
   if (light) return out;
@@ -5561,12 +5614,9 @@ async function mmV1Vault(cid, addr, asset, { light = false } = {}) {
     market: markets[i], supplyAssetsUsd: mmUsd(n(a.supply_assets), px),
     supplyCap: a.supply_cap, supplyCapUsd: mmUsd(n(a.supply_cap), px), supplyQueueIndex: a.supply_queue_index,
   }));
-  const deployed = active.reduce((s, a) => s + n(a.supply_assets), 0);
-  // 页面按「流动性适配器 + 可撤回 + 闲置」三段算总流动性；这里让三段加起来等于官方的可取额度
-  out.liquidity = { underlying: null, usd: mmUsd(Math.max(0, n(state.withdrawable_assets) - Math.max(0, total - deployed)), px) };
   if (!listed.has(vault.address.toLowerCase())) out.warnings.push({ type: 'not_whitelisted', level: 'YELLOW' });
-  if (Number(vault.timelock_seconds) < 3 * 86400) out.warnings.push({ type: 'short_timelock', level: 'RED' });
-  if (total > 0 && n(state.withdrawable_assets) < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });
+  if (vault.timelock_seconds != null && Number(vault.timelock_seconds) < 3 * 86400) out.warnings.push({ type: 'short_timelock', level: 'RED' });
+  if (total > 0 && withdrawable != null && withdrawable < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });
   return out;
 }
 
@@ -5624,37 +5674,43 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
       functionName: t.function_name, duration: Number(t.timelock_seconds),
       abdicatedAt: t.is_abdicated ? (t.abdicated_at_timestamp ?? 1) : null,
     })),
-    listingHistory: [], pendingConfigs: { items: [] },
+    rewardUnknown: rewards == null, listed: null, withdrawTiers: null,
+    pendingConfigs: { items: [] },
   };
   if (light) return out;
   const n = raw => mmUnits(raw || '0', asset.decimals), px = asset.price.usd;
   const idle = n(state.idle_assets);
-  const force = (wopt?.adapter_penalties || []).reduce((s, a) => s + n(a.force_deallocatable_assets), 0);
+  // 可提流动性的每一项：接口没给就是 null（不知道），不当成 0。与 Worker 同口径
+  const q = raw => mmNum(raw, asset.decimals);
+  const direct = q(state.withdrawable_assets);
+  const force = wopt?.adapter_penalties ? wopt.adapter_penalties.reduce((s, a) => { const x = q(a.force_deallocatable_assets); return s == null || x == null ? null : s + x; }, 0) : null;
   const total = n(state.total_assets);
   Object.assign(out, {
     totalAssetsUsd: mmUsd(total, px),
-    liquidityUsd: mmUsd(Math.max(0, n(state.withdrawable_assets) - idle), px) ?? 0,
+    liquidityUsd: mmUsd(direct == null ? null : Math.max(0, direct - idle), px),
     idleAssetsUsd: mmUsd(idle, px) ?? 0,
-    forceDeallocatableLiquidityUsd: mmUsd(force, px) ?? 0,
+    forceDeallocatableLiquidityUsd: mmUsd(force, px),
     // 提款按罚金从低到高取用：直接可提（含闲置）→ 各通道强制取回（收该通道罚金率）。与 Worker 的 withdrawTiers 同口径
     // 流动性明细弹窗、卡片上的 ⓘ 和罚金超限提示都读它
-    withdrawTiers: [
-      { kind: 'direct', adapter: null, usd: mmUsd(n(state.withdrawable_assets), px) ?? 0, rate: 0 },
-      ...(wopt?.adapter_penalties || []).map(a => ({
+    withdrawTiers: wopt?.adapter_penalties ? [
+      { kind: 'direct', adapter: null, usd: mmUsd(direct, px), rate: 0 },
+      ...wopt.adapter_penalties.map(a => ({
         kind: a.adapter_kind || 'adapter', adapter: (a.adapter_address || '').toLowerCase(),
-        usd: mmUsd(n(a.force_deallocatable_assets), px) ?? 0, rate: mmUnits(a.penalty_rate_wad || '0', 18),
+        usd: mmUsd(q(a.force_deallocatable_assets), px), rate: mmNum(a.penalty_rate_wad, 18),
       })),
-    ].sort((a, b) => a.rate - b.rate),
+    ].sort((a, b) => (a.rate ?? 1) - (b.rate ?? 1)) : null,   // 费率不知道的排最后；null = 罚金信息没取到
     sharePrice: state.share_price_ray ? mmUnits(state.share_price_ray, 27) : null,
     allocators: allocators.map(a => ({ allocator: { address: a.role_address } })),
     sentinels: sentinels.map(s => ({ sentinel: { address: s.role_address } })),
-    listingHistory: [{ action: listed.has(vault.address.toLowerCase()) ? 'Added' : 'Removed', timestamp: 0 }],
+    listed: listed.has(vault.address.toLowerCase()),   // Read API 没有上架日期，只知道现在在不在名单里
     // 接口认不出类型的提案（unknown 或没给）：没过期的照样显示为「未知操作」，过期的不留。与 Worker 的 fetchGov 同口径
     pendingConfigs: { items: pending.filter(a => (a.action_type && a.action_type !== 'unknown') || !(a.executable_at_timestamp < Date.now() / 1000 - 86400))
-      .map(a => ({ validAt: a.executable_at_timestamp, functionName: mmPascal(a.action_type || 'unknown'), txHash: a.submitted_transaction_hash })) },
+      .map(a => ({ validAt: a.executable_at_timestamp, functionName: mmPascal(a.action_type || 'unknown'), txHash: a.submitted_transaction_hash,
+        // 罚金率调整提案带上通道和新费率，页面写「0% → 0.50%」
+        ...(a.action_type === 'set_force_deallocate_penalty' && a.parameters ? { adapter: (a.parameters.adapter || '').toLowerCase(), newRate: mmNum(a.parameters.new_penalty_wad, 18) } : {}) })) },
   });
   if (!listed.has(vault.address.toLowerCase())) out.warnings.push({ type: 'not_whitelisted', level: 'YELLOW' });
-  if (total > 0 && n(state.withdrawable_assets) + force < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });
+  if (total > 0 && direct != null && force != null && direct + force < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });
   return out;
 }
 
@@ -5902,45 +5958,10 @@ function isNetworkOrCorsError(err) {
 // Works for any underlying asset (USDC/WETH/...) because USD price is
 // inferred from the API's existing assetsUsd field.
 // ────────────────────────────────────────────
+// 节点名单在 CHAINS 的 rpc。
 // Sprint 1.5 — multi-RPC per chain. Promise.any picks the fastest live response;
 // single-provider outage (publicnode rate-limit, alchemy public down) no longer
 // silently breaks LIVE mode. 8s hard timeout per attempt via AbortController.
-const LIVE_RPC = {
-  1: [
-    'https://ethereum-rpc.publicnode.com',
-    'https://eth.llamarpc.com',
-    'https://rpc.ankr.com/eth',
-  ],
-  8453: [
-    'https://base-rpc.publicnode.com',
-    'https://base.llamarpc.com',
-    'https://mainnet.base.org',
-  ],
-  42161: [
-    'https://arbitrum-one-rpc.publicnode.com',
-    'https://arb1.arbitrum.io/rpc',
-    'https://arbitrum.llamarpc.com',
-  ],
-  10: [
-    'https://optimism-rpc.publicnode.com',
-    'https://mainnet.optimism.io',
-    'https://optimism.llamarpc.com',
-  ],
-  137: [
-    'https://polygon-bor-rpc.publicnode.com',
-    'https://polygon-rpc.com',
-    'https://polygon.llamarpc.com',
-  ],
-  130: [
-    'https://unichain-rpc.publicnode.com',
-    'https://mainnet.unichain.org',
-  ],
-  480: [
-    'https://worldchain-mainnet.g.alchemy.com/public',
-  ],
-  // 143 (Monad): no public RPC endpoint yet — falls back to API value
-};
-
 const RPC_TIMEOUT_MS = 8000;
 
 async function rpcCallOne(rpcUrl, to, data) {
@@ -6027,7 +6048,7 @@ async function refreshLiveBalances(positions, v2Positions) {
 
   for (const p of (positions || [])) {
     const cid = p.vault?.chain?.id;
-    const rpc = LIVE_RPC[cid];
+    const rpc = CHAINS[cid]?.rpc;
     if (!rpc || !p.vault?.address) continue;
     tasks.push((async () => {
       const apiA = BigInt(p.state?.assets || '0');
@@ -6049,7 +6070,7 @@ async function refreshLiveBalances(positions, v2Positions) {
 
   for (const p of (v2Positions || [])) {
     const cid = p.vault?.chain?.id;
-    const rpc = LIVE_RPC[cid];
+    const rpc = CHAINS[cid]?.rpc;
     if (!rpc || !p.vault?.address) continue;
     tasks.push((async () => {
       const apiA = BigInt(p.assets || '0');
@@ -6098,67 +6119,9 @@ function setLiveMode(on, refetch = true) {
 function toggleLiveMode() { setLiveMode(!APP.liveMode); }
 
 // ────────────────────────────────────────────
-// Curator Address → Name Mapping
-// Known Morpho vault curators (addresses → display names)
+// 管理人地址 → 名称：只用 Morpho 官方名单，打开页面时取一次。取不到就显示地址缩写。
+// 以前另有一份写死的名单，2026-12-21 核对时 31 个地址里有几个已经和官方对不上，删掉了
 // ────────────────────────────────────────────
-const CURATOR_MAP = {
-  // Steakhouse Financial (largest curator by TVL)
-  '0x827e86072B06674a077f592A531dcE4590aDeCdB': { name: 'Steakhouse', verified: true },
-  // Gauntlet
-  '0x9E33faAE38ff641094fa68c65c2cE600b3410585': { name: 'Gauntlet', verified: true },
-  '0xb5c5b5D7a64d43bb91Dab63Ff3095F7FcB869b4e': { name: 'Gauntlet', verified: true },
-  // Sentora
-  '0x9e396dE3312D373b87F9BD8763fb48184b42aac0': { name: 'Sentora', verified: true },
-  // Re7 Labs
-  '0x86c3DD18bAf4370495D9228Ef55fe1a77291aC19': { name: 'Re7 Labs', verified: true },
-  '0x1CBa23A55058E6dFC6926A59e25E4e3e31F7d967': { name: 'Re7 Labs', verified: true },
-  // Moonwell
-  '0x08eDEbFFaE68970DCf751baa826182b3a4aCFC05': { name: 'Moonwell', verified: true },
-  // Spark Protocol
-  '0x0f963A8A8c01042B69054e787E5763ABbB0646A3': { name: 'Spark', verified: true },
-  // Yearn Finance
-  '0x90D0f26025571295D18a6c041E47450B81886B51': { name: 'Yearn', verified: true },
-  // kpk (Block Analitica)
-  '0xC266b1181A80E84EDC2c6596718E88E8115c1eaa': { name: 'kpk / Block Analitica', verified: true },
-  '0xf8182E5827c06a47A985eC565A3bcd56437a97bE': { name: 'kpk / Block Analitica', verified: true },
-  // Clearstar
-  '0x72882eb5D27C7088DFA6DDE941DD42e5d184F0ef': { name: 'Clearstar', verified: true },
-  // Hakutora
-  '0x2413A57FBD695f6B13C1D8d7D30EE10fa61b1b02': { name: 'Hakutora', verified: true },
-  // SwissBorg
-  '0xC684c6587712e5E7BDf9fD64415F23Bd2b05fAec': { name: 'SwissBorg', verified: true },
-  // Hyperithm
-  '0x75178137D3B4B9A0F771E0e149b00fB8167BA325': { name: 'Hyperithm', verified: true },
-  // August
-  '0x7AE0c0A7800466A6738e8a41DFC0CDd854aBF017': { name: 'August', verified: true },
-  // Felix
-  '0x18e4961454B3E487B3f47c70b703684D894Ff979': { name: 'Felix', verified: true },
-  // Idle Finance
-  '0xaac13a116ea7016689993193fce4badc8038136f': { name: 'Idle Finance', verified: true },
-  // B.Protocol
-  '0x5979D7b546E38E414F7E9822514be443A4800529': { name: 'B.Protocol', verified: true },
-  // Usual
-  '0x54d77dB767E54A71E72E6dBb8b20c5c7D7A3Cff6': { name: 'Usual', verified: true },
-  // Alpha
-  '0x6788c8ad65E85CCa7224a0B46D061EF7D81F9Da5': { name: 'ALPHA', verified: true },
-  // ── Sprint 3.9 — bootstrap top curators by AUM (2026-08 snapshot).
-  // Runtime fetchCurators() from Morpho API covers the full 200; this
-  // fallback only matters when API is unreachable or before it loads. ──
-  '0x3F32bC09d41eE699844F8296e806417D6bf61Bba': { name: 'Sky Money', verified: true },
-  '0x42d510edeB9257f8d920d5B9f5109d95CB22419d': { name: 'Galaxy Curation', verified: true },
-  '0xa13094ECed689B7419baba12851374424C1486f1': { name: 'Galaxy Curation', verified: true },
-  '0x4687e45bB5518A995913a24Bb2816fE2031d74D8': { name: 'Armitage by Wintermute', verified: true },
-  '0xB83A77677c51AaF6c45b0b64199eae6938559E5e': { name: 'Armitage by Wintermute', verified: true },
-  '0xBBACDcFB9691dfa1066AB29edFCC4A73f6DeF918': { name: 'RockawayX', verified: true },
-  '0xee7e9bB21d5589bF657b94083Db2Fa349A3918c8': { name: 'Hyperithm', verified: true },
-  '0x35E42a5cA87A4E4Fb235585B36D7c978ea72B290': { name: 'Hyperithm', verified: true },
-  '0x30988479C2e6a03e7fB65138B94762D41A733458': { name: 'Clearstar', verified: true },
-  '0xb3Cf59A5F12CA319861376c5E63EEF4790A42B44': { name: 'Clearstar', verified: true },
-};
-
-// F8 — runtime cache populated by fetchCurators() at boot. Keeps the
-// hardcoded CURATOR_MAP above as a fallback for offline/cold-load cases
-// and for any names not yet indexed by the API.
 const CURATOR_DYNAMIC = {}; // lower-case address → { name, verified }
 
 const CURATORS_QUERY = `query GetCurators`;
@@ -6181,7 +6144,7 @@ async function fetchCurators() {
     console.log(`[curators] loaded ${items.length} curators (${count} addresses) from Morpho API`);
   } catch (e) {
     _curatorsFetched = false; // allow retry on next call
-    console.warn('[curators] fetch failed, falling back to hardcoded map:', e.message);
+    console.warn('[curators] fetch failed, showing addresses:', e.message);
   }
 }
 
@@ -6189,9 +6152,6 @@ function getCuratorName(addr) {
   if (!addr) return t('unknownCurator');
   const lower = addr.toLowerCase();
   if (CURATOR_DYNAMIC[lower]) return CURATOR_DYNAMIC[lower].name;
-  for (const [k, v] of Object.entries(CURATOR_MAP)) {
-    if (k.toLowerCase() === lower) return v.name;
-  }
   // Return shortened address as fallback
   return `${addr.slice(0,6)}...${addr.slice(-4)}`;
 }
@@ -6199,11 +6159,7 @@ function getCuratorName(addr) {
 function isVerifiedCurator(addr) {
   if (!addr) return false;
   const lower = addr.toLowerCase();
-  if (CURATOR_DYNAMIC[lower]) return CURATOR_DYNAMIC[lower].verified;
-  for (const [k, v] of Object.entries(CURATOR_MAP)) {
-    if (k.toLowerCase() === lower) return v.verified;
-  }
-  return false;
+  return !!CURATOR_DYNAMIC[lower]?.verified;
 }
 
 // ────────────────────────────────────────────
@@ -6218,19 +6174,14 @@ function isVerifiedCurator(addr) {
 // app.morpho.org is an SPA whose router expects /{chain-slug}/{kind}/{id}.
 // Earlier code used /vault/{addr}?network={name}, which always rendered
 // Morpho's "Not Found" page. Slugs are NOT just lowercased network names
-// ("Arbitrum One" → "arbitrum", "OP Mainnet" → "optimism"), so they're
-// mapped by chainId. Verified live: ethereum, arbitrum, market → variable.
+// ("Arbitrum One" → "arbitrum", "OP Mainnet" → "opmainnet"), so they're
+// read from CHAINS.
 // ────────────────────────────────────────────
-const MORPHO_CHAIN_SLUG = {
-  1: 'ethereum', 8453: 'base', 42161: 'arbitrum', 137: 'polygon',
-  10: 'optimism', 130: 'unichain', 480: 'worldchain', 143: 'monad',
-  999: 'hyperevm', 747474: 'katana', 988: 'stable', 4217: 'tempo',
-};
 function morphoChainSlug(chainId, networkName) {
-  if (chainId && MORPHO_CHAIN_SLUG[chainId]) return MORPHO_CHAIN_SLUG[chainId];
-  // Fallback for chains added after this map: strip suffixes Morpho drops
-  return String(networkName || 'ethereum').toLowerCase()
-    .replace(/\s+(one|mainnet|chain)$/,'').replace(/\s+/g,'');
+  const c = chainOf(chainId) || chainOf(networkName);
+  if (c) return c.slug;
+  // 表里还没有的新链：多数是链名小写、空格换成连字符
+  return String(networkName || 'ethereum').trim().toLowerCase().replace(/\s+/g, '-');
 }
 function morphoVaultUrl(address, chainId, networkName) {
   if (!address) return null;
@@ -6337,6 +6288,14 @@ function govActionLabel(fnName) {
 // card carries a one-line chip; full detail opens in a modal, and every
 // explanation hides behind an ⓘ instead of sitting on screen permanently.
 // ────────────────────────────────────────────
+
+/** 罚金率调整提案：通道、现在的费率 → 要改成的费率（与推送同一写法）。其他提案返回空 */
+function govPendingChange(vault, pc) {
+  if (pc.functionName !== 'SetForceDeallocatePenalty' || !pc.adapter) return '';
+  const tier = (vault?.withdrawTiers || []).find(x => x.adapter === pc.adapter);
+  const rate = v => (v == null ? '?' : `${(v * 100).toFixed(2)}%`);
+  return `${liqTierName(tier?.kind)} ${rate(tier?.rate)} → ${rate(pc.newRate)}`;   // liqTierName 已转义
+}
 
 // ⓘ affordance. `title` covers desktop hover; the click handler in
 // initGovTooltips() covers touch, where :hover / title never fire.
@@ -6453,8 +6412,6 @@ function buildV2GovModal(vault, pendingConfigs, nowMs) {
   const allocators   = (vault.allocators || []).map(a => a.allocator?.address).filter(Boolean);
   const sentinels    = (vault.sentinels  || []).map(s => s.sentinel?.address).filter(Boolean);
   const timelocks    = (vault.timelocks  || []).filter(t => !t.abdicatedAt);
-  const listingHist  = vault.listingHistory || [];
-  const latestListing = listingHist.slice().sort((a, b) => Number(b.timestamp) - Number(a.timestamp))[0];
   const locale = dateLocale();
   const vaultName = vault.name || vault.symbol || 'V2 Vault';
 
@@ -6503,7 +6460,7 @@ function buildV2GovModal(vault, pendingConfigs, nowMs) {
                         :           t('govInDaysTpl').replace('{n}', Math.round(dh / 24));
           const dateStr = new Date(validAtMs).toLocaleString(locale, { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
           return `<div class="pending-item ${dh < 24 ? 'urgent' : ''}">
-            <div class="pending-what">${escHtml(govActionLabel(pc.functionName))}</div>
+            <div class="pending-what">${escHtml(govActionLabel(pc.functionName))}${govPendingChange(vault, pc) ? ` · ${govPendingChange(vault, pc)}` : ''}</div>
             <div class="pending-when">${escHtml(timeStr)}${dh === Infinity ? '' : ' · ' + escHtml(dateStr)}</div>
           </div>`;
         }).join('')
@@ -6553,9 +6510,7 @@ function buildV2GovModal(vault, pendingConfigs, nowMs) {
         <div class="gov-section">
           <div class="gov-row">
             <span class="gov-key">${t('govListingStatus')}</span>
-            <span class="gov-val">${latestListing
-              ? `${latestListing.action === 'Added' ? `✅ ${t('govListed')}` : `⚠️ ${escHtml(latestListing.action)}`}${t('govSinceTpl').replace('{date}', new Date(Number(latestListing.timestamp) * 1000).toLocaleDateString(locale))}`
-              : '<span style="opacity:.55">—</span>'}</span>
+            <span class="gov-val">${vault.listed == null ? '<span style="opacity:.55">—</span>' : vault.listed ? `✅ ${t('govListed')}` : `⚠️ ${t('govUnlisted')}`}</span>
           </div>
         </div>
 
@@ -6601,6 +6556,7 @@ function getUtilizationRisk(util) {
   return 0;
 }
 
+/** 页面自己的风险评分（0–100，越高越险），V1、V2 同一套算法，卡片、摘要、警报都用它。流动性没取到时不计这一项 */
 function calcRiskScore(vault) {
   let score = 10; // base DeFi risk
 
@@ -6608,29 +6564,30 @@ function calcRiskScore(vault) {
   if (warnings.some(w => w.level === 'RED')) score += 40;
   else if (warnings.some(w => w.level === 'YELLOW')) score += 20;
 
-  const liquidity = getV1TotalLiquidity(vault);
-  if (liquidity < 50000) score += 25;
+  const liquidity = isV2Vault(vault) ? getV2TotalLiquidity(vault) : getV1TotalLiquidity(vault);
+  if (liquidity == null) { /* 不知道 */ }
+  else if (liquidity < 50000) score += 25;
   else if (liquidity < 100000) score += 15;
   else if (liquidity < 200000) score += 8;
   else if (liquidity < 500000) score += 3;
 
-  const allocs = (vault.state?.allocation || []).filter(a => (a.supplyAssetsUsd || 0) > 0);
-  const totalAllocUsd = allocs.reduce((s, a) => s + (a.supplyAssetsUsd || 0), 1);
-
+  const allocs = vaultAllocs(vault);
+  const totalAllocUsd = allocs.reduce((s, a) => s + a.supplyAssetsUsd, 1);
   if (allocs.length === 1) score += 12;
   else if (allocs.length === 2) score += 5;
 
-  allocs.forEach(alloc => {
-    const weight = (alloc.supplyAssetsUsd || 0) / totalAllocUsd;
-    const market = alloc.market || {};
-    const collateral = market.collateralAsset?.symbol || '';
-    const colRisk = getCollateralRisk(collateral);
-    const lltvRisk = getLltvRisk(market.lltv);
-    const utilRisk = getUtilizationRisk(market.state?.utilization);
-    score += (colRisk + lltvRisk + utilRisk) * weight;
+  allocs.forEach(({ supplyAssetsUsd, market = {} }) => {
+    score += (getCollateralRisk(market.collateralAsset?.symbol || '') + getLltvRisk(market.lltv)
+      + getUtilizationRisk(market.state?.utilization)) * supplyAssetsUsd / totalAllocUsd;
   });
 
   return Math.min(Math.round(score), 100);
+}
+const isV2Vault = vault => !vault.state;   // V1 的数值放在 state 里，V2 直接放在金库上
+/** 金库投放的全部市场（金额大于 0），从大到小 */
+function vaultAllocs(vault) {
+  return ((isV2Vault(vault) ? vault.allocations : vault.state.allocation) || [])
+    .filter(a => a.supplyAssetsUsd > 0).sort((a, b) => b.supplyAssetsUsd - a.supplyAssetsUsd);
 }
 
 function getRiskLevel(score) {
@@ -6641,95 +6598,19 @@ function getRiskLevel(score) {
   return                 { label: t('riskCritical'), grade: 'D',  stars: 1, color: 'var(--red)', class: 'badge-red', starClass: 'crit' };
 }
 
-// Risk score for V2 vaults (no allocation data, use warnings + liquidity + concentration)
-function calcRiskScoreV2(vault, allocs) {
-  let score = 10;
-  const warnings = vault.warnings || [];
-  if (warnings.some(w => w.level === 'RED'))    score += 40;
-  else if (warnings.some(w => w.level === 'YELLOW')) score += 20;
-
-  const liq = getV2TotalLiquidity(vault);
-  if (liq < 50000)  score += 25;
-  else if (liq < 100000) score += 15;
-  else if (liq < 200000) score += 8;
-  else if (liq < 500000) score += 3;
-
-  // allocs from fetched allocations (already built)
-  const n = (allocs || []).length;
-  if (n === 1) score += 12;
-  else if (n === 2) score += 5;
-
-  // per-market risk from allocations
-  const total = (allocs || []).reduce((s, a) => s + (a.supplyAssetsUsd || 0), 1);
-  (allocs || []).forEach(a => {
-    const w = (a.supplyAssetsUsd || 0) / total;
-    const m = a.market || {};
-    score += (getCollateralRisk(m.collateralAsset?.symbol || '') +
-              getLltvRisk(m.lltv) +
-              getUtilizationRisk(m.state?.utilization)) * w;
-  });
-
-  return Math.min(Math.round(score), 100);
-}
-
 // ────────────────────────────────────────────
 // Total Liquidity helpers
 //
-// V1 (MetaMorpho) vault total liquidity = Market Liquidity + Idle Liquidity
-//
-//  Market Liquidity   = Liquidity Adapter + Deallocatable Liquidity
-//                       ├ Liquidity Adapter (vault.liquidity.usd): cash already in the
-//                       │  withdraw queue — immediately withdrawable without market recall.
-//                       └ Deallocatable Liq: for each allocation[i]:
-//                           min(supplyAssetsUsd[i], market.liquidityAssetsUsd[i])
-//                           i.e. how much of each lending position could be pulled back today,
-//                           limited by the available liquidity in that market.
-//                           (adapter liquidity is subtracted to avoid double-counting.)
-//
-//  Idle Liquidity     = totalAssetsUsd − sum(allocation[i].supplyAssetsUsd)
-//                       Assets sitting in the vault contract not yet deployed to any market.
-//
-// V2 vault total liquidity = liquidityUsd + idleAssetsUsd + forceDeallocatableLiquidityUsd
-//  (all three fields are provided directly by the Morpho API)
+// 总额直接用官方接口的当下可提额度，和 Worker 推送用的是同一个数；没取到是 null（不知道），不当成 0。
+// 拆分只用于显示：V1 = 市场里能收回的 + 闲置；V2 = 流动性适配器 + 闲置 + 可强制取回（可能有罚金）。
 // ────────────────────────────────────────────
 
-/**
- * Decompose V1 (MetaMorpho) vault liquidity into two user-facing components:
- *   marketLiq = adapterLiq + deallocatableLiq  (liquidity accessible via markets)
- *   idleLiq   = undeployed cash sitting in the vault contract
- * Returns { marketLiq, idleLiq, adapterLiq, deallocatableLiq, total }
- */
+/** V1：{ marketLiq, idleLiq, total } */
 function getV1LiquidityBreakdown(vault) {
-  const adapterLiq  = vault.liquidity?.usd || 0;
-  const totalAssets = vault.state?.totalAssetsUsd || 0;
-  const allocs      = (vault.state?.allocation || []).filter(a => (a.supplyAssetsUsd || 0) > 0);
-  const deployedSum = allocs.reduce((s, a) => s + (a.supplyAssetsUsd || 0), 0);
-
-  // Idle = assets not deployed to any market (unallocated cash in the vault contract)
-  const idleLiq = Math.max(0, totalAssets - deployedSum);
-
-  // Deallocatable = sum of how much each market position can be recalled today
-  // = min(position size, market's available liquidity), minus what's already in the adapter
-  let deallocatableRaw = 0;
-  for (const a of allocs) {
-    const position  = a.supplyAssetsUsd || 0;
-    const marketLiq = a.market?.state?.liquidityAssetsUsd || 0;
-    deallocatableRaw += Math.min(position, marketLiq);
-  }
-  // The adapter liquidity is already part of what markets expose as liquid;
-  // avoid double-counting by subtracting the adapter portion.
-  const deallocatableLiq = Math.max(0, deallocatableRaw - adapterLiq);
-
-  // Market Liquidity = everything accessible via market operations
-  const marketLiq = adapterLiq + deallocatableLiq;
-
-  return {
-    marketLiq,
-    idleLiq,
-    adapterLiq,
-    deallocatableLiq,
-    total: marketLiq + idleLiq,
-  };
+  const deployed = (vault.state?.allocation || []).reduce((s, a) => s + (a.supplyAssetsUsd || 0), 0);
+  const total    = vault.withdrawableUsd ?? null;
+  const idleLiq  = Math.min(total ?? Infinity, Math.max(0, (vault.state?.totalAssetsUsd || 0) - deployed));
+  return { marketLiq: total == null ? null : total - idleLiq, idleLiq, total };
 }
 
 /** Convenience wrapper — returns total only */
@@ -6737,25 +6618,12 @@ function getV1TotalLiquidity(vault) {
   return getV1LiquidityBreakdown(vault).total;
 }
 
-/**
- * Decompose V2 vault liquidity using API-provided fields directly.
- * Morpho API exposes:
- *   liquidityUsd                  = Liquidity Adapter (immediately withdrawable)
- *   idleAssetsUsd                 = Idle Liquidity (undeployed cash in vault)
- *   forceDeallocatableLiquidityUsd = Deallocatable Liquidity (can be recalled from markets)
- * Total = sum of these three.
- * Returns { adapterLiq, idleLiq, deallocatableLiq, total }
- */
+/** V2：{ adapterLiq, idleLiq, deallocatableLiq, total } */
 function getV2LiquidityBreakdown(vault) {
-  const adapterLiq      = vault.liquidityUsd || 0;
-  const idleLiq         = vault.idleAssetsUsd || 0;
-  const deallocatableLiq = vault.forceDeallocatableLiquidityUsd || 0;
-  return {
-    adapterLiq,
-    idleLiq,
-    deallocatableLiq,
-    total: adapterLiq + idleLiq + deallocatableLiq,
-  };
+  const adapterLiq = vault.liquidityUsd ?? null, deallocatableLiq = vault.forceDeallocatableLiquidityUsd ?? null;
+  const idleLiq = vault.idleAssetsUsd || 0;
+  return { adapterLiq, idleLiq, deallocatableLiq,
+    total: adapterLiq == null || deallocatableLiq == null ? null : adapterLiq + idleLiq + deallocatableLiq };
 }
 
 /** Convenience wrapper — returns total only */
@@ -6857,21 +6725,16 @@ function hideDonutTooltip() {
 }
 
 // ─── 罚金上限与流动性明细弹窗 ───────────────────────────────────────
-/** 当前罚金上限（%）。可以设成 0（有任何罚金都提醒），所以不能用 || 回落默认值 */
-function penaltyLimit() { return readThreshold('pen-threshold', 0.1); }
-
 /** 读阈值输入框：空、非数字、负数才用默认值。0 是有效值 = 关闭这一项「低于阈值」提醒（与 Worker 同口径） */
-function readThreshold(id, def) {
-  const n = parseFloat(document.getElementById(id)?.value);
-  return Number.isFinite(n) && n >= 0 ? n : def;
+function readThreshold(key) {
+  const n = parseFloat(document.getElementById(TH_INPUT[key])?.value);
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_THRESHOLDS[key];
 }
-const liqLimit = () => readThreshold('liq-threshold', 200000);
-const apyLimit = () => readThreshold('apy-threshold', 5);
-const hfLimit  = () => readThreshold('bgm-th-hf', 1.2);
-
-/** 流动性、APY 是否该报警：归零一定报，其余看是否低于阈值；null = 接口没给，不报（与 Worker 同口径） */
-const isLow = (v, limit) => v != null && (v <= 0 || v < limit);
-const hfLow = hf => hf != null && parseFloat(hf) < hfLimit();
+const liqLimit = () => readThreshold('liquidity');
+const apyLimit = () => readThreshold('apy');
+const hfLimit  = () => readThreshold('healthFactor');
+const penaltyLimit = () => readThreshold('penalty');   // 0 = 关闭这一项（与 Worker 相同）
+const currentThresholds = () => ({ liquidity: liqLimit(), apy: apyLimit(), healthFactor: hfLimit(), penalty: penaltyLimit() });
 
 /** 按罚金从低到高依次取用，算提出 amountUsd 要付多少罚金（与 Worker penaltyCost 同一算法） */
 function liqPenaltyCost(tiers, amountUsd) {
@@ -6883,13 +6746,6 @@ function liqPenaltyCost(tiers, amountUsd) {
     left -= take;
   }
   return { fee, pct: amountUsd > 0 ? fee / amountUsd * 100 : 0, short: Math.max(0, left) };
-}
-
-/** 全部取出的罚金比例是否超过上限（与 Worker 的 V2_PENALTY_COST 提醒同一判断） */
-function penaltyBreached(vault, positionUsd) {
-  if (!(positionUsd > 0) || !vault?.withdrawTiers?.length) return false;
-  const { fee, pct } = liqPenaltyCost(vault.withdrawTiers, positionUsd);
-  return fee > 0 && pct > penaltyLimit();
 }
 
 function liqTierName(kind) {
@@ -6922,7 +6778,7 @@ function _liqPopResult(tiers, amt) {
   const pctTxt = CURRENT_LANG === 'en' ? ` (${pct.toFixed(2)}%)` : `（${pct.toFixed(2)}%）`;
   let html = `<div class="lp-kv"><span>${t('liqPopFee')}</span><span>${fmtUSD(fee)}${pctTxt}</span></div>`;
   html += `<div class="lp-kv"><span>${t('liqPopNet')}</span><span>${fmtUSD(amt - short - fee)}</span></div>`;
-  if (fee > 0 && pct > limit) html += `<div class="lp-warn">${t('liqPopOverLimit', { limit })}</div>`;
+  if (limit > 0 && fee > 0 && pct > limit) html += `<div class="lp-warn">${t('liqPopOverLimit', { limit })}</div>`;
   if (short > 0) html += `<div class="lp-warn">${t('liqPopShort', { max: fmtUSD(amt - short), short: fmtUSD(short) })}</div>`;
   return html;
 }
@@ -7006,82 +6862,106 @@ function renderStars(stars, starClass) {
 // ────────────────────────────────────────────
 // Alert Checking
 // ────────────────────────────────────────────
-function checkAlerts(positions) {
-  const liqThreshold = liqLimit();
-  const apyThreshold = apyLimit();
-  const newAlerts = [];
+// 警报只在 evaluateAlerts 里判断：卡片、统计卡、警报记录、手动摘要都用它的结果。
+// 规则与 Worker 的 buildAlerts 一致，type 就是推送指纹的后半段；parity_test.mjs 用同一份数据比对两边。
+// 只有 V1_RISK / V2_RISK（页面自己的风险评分）是页面独有的，不推送。治理提案在「治理」页，不算在这里。
+// ────────────────────────────────────────────
+const RISK_ALERT_SCORE = 72;
 
-  positions.forEach(pos => {
-    const vault = pos.vault;
-    const name = vault.name || vault.symbol || t('unknownVault');
-    const liquidity = getV1TotalLiquidity(vault);
-    const apy = (vault.state?.netApy || 0) * 100;
-    const apyKnown = vault.state?.netApy != null;
-    const score = calcRiskScore(vault);
-    const risk = getRiskLevel(score);
+/** → { alerts: [{ id, type, kind, severity, value, limit, … }], missing: [缺哪几项数据] }。没取到的数据不报警，记进 missing */
+function evaluateAlerts(v1, v2, mk, th) {
+  const alerts = [], missing = [];
+  const checkVault = (ver, p, liq, apyRaw) => {
+    const v = p.vault || {};
+    const add = (type, kind, severity, value, limit, extra) => alerts.push({
+      id: (v.address || '?').toLowerCase(), type: `${ver}_${type}`, kind, severity, value, limit, ...extra,
+      name: v.name || v.symbol, chainId: v.chain?.id, network: v.chain?.network });
 
-    // Sprint 1.3 — enrich each alert with fingerprint + vault deep-link data
-    // and filter out snoozed / ignored ones (localStorage-backed).
-    const emit = (type, icon, title, desc, metric, value) => {
-      const fp = alertFingerprint(vault, metric);
-      if (alertSnoozed(fp) || alertIgnored(fp)) return;
-      newAlerts.push({
-        type, icon, title, desc,
-        vault: name,
-        vaultAddress: (vault.address || '').toLowerCase(),
-        chainNetwork: vault.chain?.network || '',
-        chainId:      vault.chain?.id || 0,
-        fingerprint: fp,
-        metric, value,
-        time: new Date(),
-      });
-    };
+    if (liq == null) missing.push('liquidity');
+    else if (liq === 0) add('LIQ_ZERO', 'liqZero', 'critical', 0, th.liquidity);
+    else if (liq < th.liquidity) add('LIQ_LOW', 'liqLow', 'warning', liq, th.liquidity);
 
-    if (isLow(liquidity, liqThreshold)) {
-      emit('critical', '!', t('alertLiqTitle'),
-        `${name}: ${t('labelAvailLiq')} ${fmtUSD(liquidity)}, ${liquidity > 0 ? `${t('labelLow')} < ${fmtUSD(liqThreshold)}` : t('labelZero')}`,
-        'liquidity', liquidity);
+    const apy = apyRaw == null ? null : apyRaw * 100;
+    if (apy == null) missing.push('apy');
+    // 奖励没查到时只有原生 APY：它已经够高就不影响，不够高时加上奖励可能就够了，不能判断
+    else if (v.rewardUnknown && (apy === 0 || (th.apy > 0 && apy < th.apy))) missing.push('reward');
+    else if (apy === 0) add('APY_ZERO', 'apyZero', 'critical', 0, th.apy);
+    else if (th.apy > 0 && apy < th.apy) add('APY_LOW', 'apyLow', 'warning', apy, th.apy);
+
+    for (const w of v.warnings || []) {
+      if (w.level === 'RED' || w.level === 'YELLOW') add(`WARN_${w.type}`, 'warn', w.level === 'RED' ? 'critical' : 'warning', w.type);
     }
-    if (apyKnown && isLow(apy, apyThreshold)) {
-      emit('warning', '↓', t('alertApyTitle'),
-        `${name}: APY ${apy.toFixed(2)}%, ${apy > 0 ? `${t('labelLow')} < ${apyThreshold}%` : t('labelZero')}`,
-        'apy', apy);
-    }
-    if (score >= 72) {
-      emit('critical', '▲', t('alertRiskTitle'),
-        `${name}: ${t('labelRiskRating')} ${risk.grade} (${risk.label}), score ${score}/100`,
-        'risk', score);
-    }
-  });
+    const score = calcRiskScore(v);
+    if (score >= RISK_ALERT_SCORE) add('RISK', 'risk', 'critical', score);
+    return add;
+  };
 
-  if (newAlerts.length > 0) {
-    // 按指纹去重，新的压掉旧的。原来是直接拼接后截断 50 条，没有任何去重 ——
-    // 每次刷新（自动刷新每 5 分钟一次）同一条告警就再叠一张卡片，未读红点跟着涨，
-    // 50 条的窗口很快被同一个金库的重复告警占满，真正新的告警被挤出去。
-    // 指纹形状是「金库 + 指标」（见 alertFingerprint），刻意不含钱包 ——
-    // 这三种告警（流动性 / APY / 风险评分）取值全部来自金库本身，跟谁持有无关，
-    // 所以静音一次就该全静音；将来加了按仓位的告警（健康因子）才需要加钱包维度。
-    const seen = new Set();
-    APP.alertHistory = [...newAlerts, ...APP.alertHistory]
-      .filter(a => {
-        const k = a.fingerprint || `${a.vaultAddress}|${a.metric}`;
-        if (seen.has(k)) return false;
-        seen.add(k);
-        return true;
-      })
-      .slice(0, 50);
-    renderAlerts();
-    updateAlertBadge();
-    // Telegram delivery is the Worker's job, not the browser's. This used to
-    // call sendTelegramAlert() here, which meant that with both the in-page
-    // monitor and the background Worker enabled you received two alerts for
-    // the same event — in different formats, with no dedup, and the in-page
-    // one only covered V1 positions. The browser path also sent the bot
-    // token straight to api.telegram.org, defeating the encrypted-KV design.
-    // The in-page alert list below is kept; pushing is Worker-only now.
+  for (const p of v1) checkVault('V1', p, getV1TotalLiquidity(p.vault || {}), p.vault?.state?.netApy);
+  for (const p of v2) {
+    const v = p.vault || {}, add = checkVault('V2', p, getV2TotalLiquidity(v), v.netApy);
+    // 全部取出要付的罚金占持仓的比例超过上限。上限 0 = 关闭（与 Worker 相同）
+    if (th.penalty > 0) {
+      if (!v.withdrawTiers || v.withdrawTiers.some(x => x.usd == null || x.rate == null)) missing.push('penalty');
+      else if (p.assetsUsd > 0) {
+        const { fee, pct } = liqPenaltyCost(v.withdrawTiers, p.assetsUsd);
+        if (fee > 0 && pct > th.penalty) add('PENALTY_COST', 'penalty', 'warning', pct, th.penalty, { fee });
+      }
+    }
   }
+  for (const p of mk) {
+    const m = p.market || {}, name = `${m.loanAsset?.symbol || '?'}/${m.collateralAsset?.symbol || '?'}`;
+    const add = (type, kind, severity, value, limit) => alerts.push({
+      id: (m.marketId || name).toLowerCase(), type, kind, severity, value, limit, name, isMarket: true, chainId: m.chain?.id, network: m.chain?.network });
+    if (p.healthFactor == null) { if (th.healthFactor > 0 && BigInt(p.borrowShares || '0') > 0n) missing.push('hf'); }
+    else if (parseFloat(p.healthFactor) < th.healthFactor) add('MKT_HF', 'hf', 'critical', parseFloat(p.healthFactor), th.healthFactor);
+    // 利用率 ≥ 99% 提款基本会被借款堵住；≥ 95% 余量不足
+    const util = Number(m.state?.utilization ?? 0);
+    if (util >= 0.99) add('MKT_UTIL_CRIT', 'utilCrit', 'critical', util * 100);
+    else if (util >= 0.95) add('MKT_UTIL_HIGH', 'utilHigh', 'warning', util * 100);
+  }
+  return { alerts, missing };
+}
 
-  return newAlerts;
+/** 一条警报的图标、标题、说明。显示时才生成，切换语言后跟着变 */
+function alertText(a) {
+  const lim = (v, l) => (l > 0 ? `${v} < ${l}` : v);
+  const [icon, title, detail] = {
+    liqZero:  () => ['💧', t('alLiqZero'), '$0.00'],
+    liqLow:   () => ['💧', t('alLiqLow'), `${fmtUSD(a.value)} < ${fmtUSD(a.limit)}`],
+    apyZero:  () => ['📉', t('alApyZero'), '0%'],
+    apyLow:   () => ['📉', t('alApyLow'), `${a.value.toFixed(2)}% < ${a.limit}%`],
+    penalty:  () => ['💸', t('alPenalty'), t('alPenaltyVal', { fee: fmtUSD(a.fee), pct: a.value.toFixed(2), limit: a.limit })],
+    hf:       () => ['🩺', t('alHf'), `${a.value.toFixed(3)} < ${a.limit}`],
+    utilCrit: () => ['📊', t('alUtilCrit'), `${a.value.toFixed(2)}%`],
+    utilHigh: () => ['📊', t('alUtilHigh'), `${a.value.toFixed(2)}%`],
+    warn:     () => ['🚩', t('alWarn'), formatWarningType(a.value)],
+    risk:     () => { const r = getRiskLevel(a.value); return ['▲', t('alRisk'), `${a.value}/100 · ${r.grade} ${r.label} · ${t('alRiskNote')}`]; },
+  }[a.kind]();
+  return { icon, title, desc: `${a.name || t('unknownVault')}${a.network ? ` (${a.network})` : ''}: ${detail}` };
+}
+
+/** 卡片上的「⚠️ 警报」标签，鼠标停留可看是哪几条；数据没取到时另说明哪些检查暂停了 */
+function alertBadgeHtml({ alerts, missing }) {
+  const list = alerts.map(a => alertText(a).title + (a.kind === 'warn' ? `（${formatWarningType(a.value)}）` : '')).join(' · ');
+  return (alerts.length ? `<span class="badge badge-red" title="${escHtml(list)}">⚠️ ${t('labelAlert')}</span>` : '')
+    + (missing.length ? `<span class="badge badge-gray">${escHtml(missingText(missing))}</span>` : '');
+}
+const MISS_KEY = { liquidity: 'bgmMiss_liquidity', apy: 'bgmMiss_apy', reward: 'bgmMiss_reward', penalty: 'bgmMiss_penalty', hf: 'bgmMiss_hf' };
+const missingText = missing => t('alMissing', { list: [...new Set(missing)].map(c => t(MISS_KEY[c])).join(' / ') });
+
+/** 把这次查询的警报记进「警报记录」。同一条再次出现时更新，不重复；换钱包时清空 */
+function checkAlerts(positions, v2Positions, marketPositions) {
+  const time = new Date();
+  const fresh = evaluateAlerts(positions, v2Positions, marketPositions, currentThresholds()).alerts
+    .map(a => ({ ...a, time, fingerprint: alertFingerprint(a) }))
+    .filter(a => !alertSnoozed(a) && !alertIgnored(a))
+    .sort((a, b) => (a.severity === 'critical' ? 0 : 1) - (b.severity === 'critical' ? 0 : 1));
+  if (!fresh.length) return;
+  const seen = new Set(fresh.map(a => a.fingerprint));
+  APP.alertHistory = [...fresh, ...APP.alertHistory.filter(a => !seen.has(a.fingerprint))].slice(0, 50);
+  renderAlerts();
+  updateAlertBadge();
+  // 页面只记录，推送 Telegram 由 Worker 负责
 }
 
 // ────────────────────────────────────────────
@@ -7158,8 +7038,9 @@ async function sendManualAlert() {
     const v2TotalLiq = v2Positions.reduce((s, p) => s + getV2TotalLiquidity(p.vault || {}), 0);
     const totalLiq = v1TotalLiq + v2TotalLiq;
 
-    const liqThreshold = liqLimit();
-    const apyThreshold = apyLimit();
+    const th = currentThresholds();
+    // 标记和卡片同一个判断。x：evaluateAlerts 的结果；kinds：哪几类算
+    const mark = (x, icon, ...kinds) => (x.alerts.some(a => kinds.includes(a.kind)) ? ` ${icon}` : '');
 
     let msg = `🔷 <b>Morpho 持仓摘要</b>\n\n`;
     msg += `💼 钱包：<code>${shortWallet}</code>\n`;
@@ -7177,9 +7058,9 @@ async function sendManualAlert() {
         const score = calcRiskScore(v);
         const risk = getRiskLevel(score);
         const apy = ((v.state?.netApy || 0) * 100).toFixed(2);
-        const liq = fmtUSD(getV1TotalLiquidity(v));
-        const liqAlert = isLow(getV1TotalLiquidity(v), liqThreshold) ? ' ⚠️' : '';
-        const apyAlert = isLow(parseFloat(apy), apyThreshold) ? ' ⚠️' : '';
+        const liq = fmtUSDorNA(getV1TotalLiquidity(v));
+        const al = evaluateAlerts([pos], [], [], th);
+        const liqAlert = mark(al, '⚠️', 'liqZero', 'liqLow'), apyAlert = mark(al, '⚠️', 'apyZero', 'apyLow');
         msg += `🏦 <b>${escHtml(v.name || v.symbol)}</b>\n`;
         msg += `   持仓：${fmtUSD(pos.state?.assetsUsd || 0)} | APY：${apy}%${apyAlert}\n`;
         msg += `   流动性：${liq}${liqAlert} | 风险：${risk.grade} ${risk.label}\n\n`;
@@ -7191,12 +7072,12 @@ async function sendManualAlert() {
       msg += `🏛️ <b>MetaMorpho Vault 持仓 (V2)</b>\n\n`;
       v2Positions.forEach(pos => {
         const v = pos.vault || {};
-        const score = calcRiskScoreV2(v, v.allocations || []);
+        const score = calcRiskScore(v);
         const risk = getRiskLevel(score);
         const apy = ((v.avgNetApy || v.netApy || 0) * 100).toFixed(2);
-        const liq = fmtUSD(getV2TotalLiquidity(v));
-        const liqAlert = isLow(getV2TotalLiquidity(v), liqThreshold) ? ' ⚠️' : '';
-        const apyAlert = isLow(parseFloat(apy), apyThreshold) ? ' ⚠️' : '';
+        const liq = fmtUSDorNA(getV2TotalLiquidity(v));
+        const al = evaluateAlerts([], [pos], [], th);
+        const liqAlert = mark(al, '⚠️', 'liqZero', 'liqLow'), apyAlert = mark(al, '⚠️', 'apyZero', 'apyLow');
         const chainName = v.chain?.network || v.chain?.id || '';
         msg += `🏦 <b>${escHtml(v.name || v.symbol || 'V2 Vault')}${chainName ? ` (${escHtml(chainName)})` : ''}</b>\n`;
         msg += `   持仓：${fmtUSD(pos.assetsUsd || 0)} | APY：${apy}%${apyAlert}\n`;
@@ -7211,7 +7092,7 @@ async function sendManualAlert() {
         const loan = escHtml(mp.market?.loanAsset?.symbol || '?');
         const collateral = escHtml(mp.market?.collateralAsset?.symbol || '--');
         const hf = mp.healthFactor != null ? parseFloat(mp.healthFactor).toFixed(3) : null;
-        const hfAlert = hfLow(mp.healthFactor) ? ' 🚨' : '';
+        const hfAlert = mark(evaluateAlerts([], [], [mp], th), '🚨', 'hf');
         msg += `📊 <b>${loan}/${collateral}</b>\n`;
         if (mp.supplyAssetsUsd > 0) msg += `   供应：${fmtUSD(mp.supplyAssetsUsd)} @ ${((mp.market?.state?.supplyApy || 0) * 100).toFixed(2)}% APY\n`;
         if (mp.borrowAssetsUsd > 0) msg += `   借款：${fmtUSD(mp.borrowAssetsUsd)} @ ${((mp.market?.state?.borrowApy || 0) * 100).toFixed(2)}% APR\n`;
@@ -7256,7 +7137,7 @@ const WSTORE = {
 };
 
 function wsDefaultThresholds() {
-  return { liquidity: 200000, apy: 5, healthFactor: 1.2, penalty: 0.1 };
+  return { ...DEFAULT_THRESHOLDS };
 }
 function wsShortLabel(addr) {
   return addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : '';
@@ -7617,8 +7498,8 @@ async function fetchCombined() {
   APP.positions = v1; APP.v2Positions = v2; APP.marketPositions = mk;
   APP.withdrawnPositions = []; APP.v2WithdrawnPositions = [];
   APP.lastFetch = new Date();
-  APP.allChainSlugs = [...new Set([...v1, ...v2].map(p => p.vault?.chain?.network)
-    .concat(mk.map(p => p.market?.chain?.network)).filter(Boolean))];
+  APP.allChainSlugs = [...new Set([...v1, ...v2].map(p => p.vault?.chain).concat(mk.map(p => p.market?.chain))
+    .filter(Boolean).map(c => morphoChainSlug(c.id, c.network)))];
 
   // stats-grid 在合计态不显示：那格的告警数要读阈值输入框，而阈值是每钱包
   // 一套的，合计态下框里装的是「上一次选中的那个钱包」的阈值 —— 拿它算出来
@@ -7697,7 +7578,7 @@ function renderCombined(ok, failed) {
               const href = x.kind === 'market'
                 ? `https://app.morpho.org/${slug}/market/${x.addr}`
                 : `https://app.morpho.org/${slug}/vault/${x.addr}`;
-              const col = CHAIN_DOT[x.chain] || 'var(--text-3)';
+              const col = chainOf(x.chain)?.dot || 'var(--text-3)';
               return `
               <div class="expo-part">
                 <span class="expo-part__name">
@@ -7751,7 +7632,7 @@ function applyWalletThresholds(w) {
   set('liq-threshold', w.thresholds.liquidity);
   set('apy-threshold', w.thresholds.apy);
   set('bgm-th-hf',     w.thresholds.healthFactor);
-  set('pen-threshold', w.thresholds.penalty ?? 0.1);
+  set('pen-threshold', w.thresholds.penalty);
   if (typeof updateThresholdChip === 'function') updateThresholdChip();
 }
 
@@ -7759,15 +7640,10 @@ function applyWalletThresholds(w) {
 function captureWalletThresholds() {
   const w = wsCurrent();
   if (!w) return;
-  w.thresholds = {
-    liquidity:    liqLimit(),
-    apy:          apyLimit(),
-    healthFactor: hfLimit(),
-    penalty:      penaltyLimit(),
-  };
+  w.thresholds = currentThresholds();
   wsSave();
 }
-['liq-threshold', 'apy-threshold', 'bgm-th-hf', 'pen-threshold'].forEach(id => {
+Object.values(TH_INPUT).forEach(id => {
   document.addEventListener('change', e => {
     if (e.target && e.target.id === id) captureWalletThresholds();
   });
@@ -7842,7 +7718,7 @@ function renderWalletManager() {
           <input type="number" value="${w.thresholds.healthFactor}" min="0" step="0.05"
                  onchange="wmgrSetTh('${w.address}','healthFactor',this.value)"></label>
         <label class="wmgr__thcell"><span>${escHtml(t('walletThPen'))}</span>
-          <input type="number" value="${w.thresholds.penalty ?? 0.1}" min="0" step="0.01"
+          <input type="number" value="${w.thresholds.penalty}" min="0" step="0.01"
                  onchange="wmgrSetTh('${w.address}','penalty',this.value)"></label>
       </div>
     </div>`).join('');
@@ -8029,14 +7905,7 @@ async function fetchPositions(opts = {}) {
     // Filter by network if needed
     const network = document.getElementById('network-select').value;
     if (network !== 'all') {
-      const netFilter = (n) => {
-        const lower = (n || '').toLowerCase();
-        if (network === 'ethereum') return lower === 'mainnet' || lower === 'ethereum';
-        if (network === 'base') return lower === 'base';
-        if (network === 'arbitrum') return lower.includes('arbitrum');
-        if (network === 'monad') return lower.includes('monad');
-        return lower === network;
-      };
+      const netFilter = n => morphoChainSlug(null, n) === network;
       positions = positions.filter(p => netFilter(p.vault?.chain?.network));
       withdrawnPositions = withdrawnPositions.filter(p => netFilter(p.vault?.chain?.network));
       v2Positions = v2Positions.filter(p => netFilter(p.vault?.chain?.network));
@@ -8049,9 +7918,9 @@ async function fetchPositions(opts = {}) {
     {
       const cnt = {};
       const bump = sl => { if (sl) cnt[sl] = (cnt[sl] || 0) + 1; };
-      allVaultPositions.forEach(p => bump(p.vault?.chain?.network?.toLowerCase()));
-      allV2Raw.forEach(p => bump((p.vault?.chain?.network || '').toLowerCase()));
-      allMarketPositions.forEach(p => bump(p.market?.chain?.network?.toLowerCase()));
+      allVaultPositions.forEach(p => p.vault && bump(morphoChainSlug(p.vault.chain?.id, p.vault.chain?.network)));
+      allV2Raw.forEach(p => p.vault && bump(morphoChainSlug(p.vault.chain?.id, p.vault.chain?.network)));
+      allMarketPositions.forEach(p => p.market && bump(morphoChainSlug(p.market.chain?.id, p.market.chain?.network)));
       APP.chainCounts   = cnt;
       APP.allChainSlugs = Object.keys(cnt).sort();
       if (typeof renderNetSel === 'function') renderNetSel();
@@ -8103,7 +7972,7 @@ async function fetchPositions(opts = {}) {
       renderStats(positions, marketPositions, v2Positions);
       if (activeCount > 0) {
         renderRecommendations([...positions, ...v2Positions.map(p => ({vault: p.vault, state: p}))], APP.recommendations);
-        checkAlerts(positions);
+        checkAlerts(positions, v2Positions, marketPositions);
       }
       if (!silent) setTimeout(() => renderYieldChart(), 100);
       // 正停在收益页时要重画，否则页面显示的还是上一个钱包的收益
@@ -8147,8 +8016,8 @@ async function fetchPositions(opts = {}) {
 }
 
 function renderPositions(positions, marketPositions = [], withdrawnPositions = [], v2Positions = [], v2WithdrawnPositions = []) {
-  const liqThreshold = liqLimit();
-  const apyThreshold = apyLimit();
+  const th = currentThresholds();
+  const has = (x, ...kinds) => x.alerts.some(a => kinds.includes(a.kind));
 
   // Sort V1 positions: highest risk score first
   positions = [...positions].sort((a, b) => calcRiskScore(b.vault) - calcRiskScore(a.vault));
@@ -8190,10 +8059,10 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
         const utilColor = parseFloat(util) > 95 ? 'var(--red)' : parseFloat(util) > 90 ? 'var(--orange)' : parseFloat(util) > 85 ? 'var(--yellow)' : 'var(--green)';
         const lltv = market?.lltv ? (parseFloat(market.lltv) > 1 ? (parseFloat(market.lltv)/1e18*100).toFixed(0) : (parseFloat(market.lltv)*100).toFixed(0)) : '?';
         const hf = mp.healthFactor != null ? parseFloat(mp.healthFactor).toFixed(3) : null;
-        const hfWarn = hfLow(mp.healthFactor);
+        const al = evaluateAlerts([], [], [mp], th), hfWarn = has(al, 'hf');
         const hfColor = hf ? (parseFloat(hf) < 1.05 ? 'var(--red)' : hfWarn ? 'var(--orange)' : 'var(--green)') : 'var(--text-3)';
         const warnings = market?.warnings || [];
-        return `<div class="vault-card ${hfWarn ? 'has-alert' : ''}" id="market-${(market?.marketId || '').toLowerCase()}">
+        return `<div class="vault-card ${al.alerts.length ? 'has-alert' : ''}" id="market-${(market?.marketId || '').toLowerCase()}">
           <div class="vault-card-header">
             <div class="vault-info">
               <div class="vault-icon" style="background:${assetColor(loanSym, 0)}">${escHtml(loanSym.charAt(0))}</div>
@@ -8203,6 +8072,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
                   <span class="badge badge-gray">${loan}</span>
                   <span class="badge badge-blue">${networkLabel(network)}</span>
                   <span class="badge badge-gray">LLTV ${lltv}%</span>
+                  ${alertBadgeHtml(al)}
                   ${warnings.some(w=>w.level==='RED') ? `<span class="badge badge-red">${t('labelHighRisk')}</span>` : warnings.some(w=>w.level==='YELLOW') ? `<span class="badge" style="background:var(--yellow-glow, oklch(var(--L-solid) .15 var(--h-warning)/.13));color:var(--yellow)">${t('labelCaution')}</span>` : ''}
                 </div>
               </div>
@@ -8246,21 +8116,17 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
         const pnlUsd = pos.pnlUsd || 0;
         const roe = (pos.roe || 0) * 100;
         const warnings = vault.warnings || [];
-        const liqThreshold = liqLimit();
-        const apyThreshold = apyLimit();
-        const hasLiqAlert = isLow(liqUsd, liqThreshold);
-        const hasApyAlert = vault.netApy != null && isLow(apy, apyThreshold);
-        const hasPenAlert = penaltyBreached(vault, positionUsd);
-        const hasAlert = hasLiqAlert || hasApyAlert || hasPenAlert || warnings.some(w=>w.level==='RED');
+        const al = evaluateAlerts([], [pos], [], th);
+        const hasLiqAlert = has(al, 'liqZero', 'liqLow'), hasApyAlert = has(al, 'apyZero', 'apyLow'), hasAlert = al.alerts.length > 0;
         const bgColor = assetColor(assetSymbol, idx);
         const imgSrc = vault.metadata?.image;
         const pnlColor = pnlUsd >= 0 ? 'var(--green)' : 'var(--red)';
         const pnlSign = pnlUsd >= 0 ? '+' : '';
 
-        // V2 allocation / market exposure — sorted by position size desc, zero excluded, <100K hidden
-        const v2AllocsRaw = (vault.allocations || []).filter(a => (a.supplyAssetsUsd || 0) >= 100000);
-        const v2Allocs = [...v2AllocsRaw].sort((a, b) => (b.supplyAssetsUsd || 0) - (a.supplyAssetsUsd || 0));
-        const v2AllocDeployed = v2Allocs.reduce((s, a) => s + (a.supplyAssetsUsd || 0), 0);
+        // V2 allocation / market exposure — sorted by position size desc, zero excluded; <100K merged into one「其他」slice, still in the total
+        const v2All = vaultAllocs(vault), v2Allocs = v2All.filter(a => a.supplyAssetsUsd >= 100000);
+        const v2AllocDeployed = v2All.reduce((s, a) => s + a.supplyAssetsUsd, 0);
+        const v2SmallUsd = v2All.slice(v2Allocs.length).reduce((s, a) => s + a.supplyAssetsUsd, 0);
         const v2IdleUsd = getV2LiquidityBreakdown(vault).idleLiq;
         const v2GrandTotal = Math.max(v2AllocDeployed + v2IdleUsd, 1);
         // Donut slices (sorted order, up to 8 markets + optional idle slice)
@@ -8268,6 +8134,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
           pct: (a.supplyAssetsUsd || 0) / v2GrandTotal * 100,
           color: ALLOC_COLORS[i % ALLOC_COLORS.length]
         }));
+        if (v2SmallUsd > 0) v2DonutSlices.push({ pct: v2SmallUsd / v2GrandTotal * 100, color: '#64748b' });
         if (v2IdleUsd > 0) v2DonutSlices.push({ pct: v2IdleUsd / v2GrandTotal * 100, color: '#94a3b8' });
         // Build tooltip JSON for donut (must be before buildDonutSVG call)
         const v2TooltipItems = v2Allocs.map((a, i) => ({
@@ -8278,9 +8145,10 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
           sub: (() => { const la = a.market?.loanAsset?.symbol||'?'; const ll = a.market?.lltv?(parseFloat(a.market.lltv)>1?(parseFloat(a.market.lltv)/1e18*100).toFixed(0):(parseFloat(a.market.lltv)*100).toFixed(0)):'?'; return `${la} LLTV:${ll}%`; })(),
           util: parseFloat(((a.market?.state?.utilization || 0) * 100).toFixed(1))
         }));
+        if (v2SmallUsd > 0) v2TooltipItems.push({ color: '#64748b', name: t('allocSmall'), usd: fmtUSD(v2SmallUsd), pct: (v2SmallUsd / v2GrandTotal * 100).toFixed(1), sub: t('allocSmallSub', { n: v2All.length - v2Allocs.length }), util: undefined });
         if (v2IdleUsd > 0) v2TooltipItems.push({ color: '#94a3b8', name: 'Idle', usd: fmtUSD(v2IdleUsd), pct: (v2IdleUsd / v2GrandTotal * 100).toFixed(1), sub: 'Undeployed cash', util: undefined });
         const v2TooltipData = { items: v2TooltipItems, more: 0 };
-        const v2DonutSVG = (v2Allocs.length > 0 || v2IdleUsd > 0) ? buildDonutSVG(v2DonutSlices, 72, v2TooltipData) : '';
+        const v2DonutSVG = (v2All.length > 0 || v2IdleUsd > 0) ? buildDonutSVG(v2DonutSlices, 72, v2TooltipData) : '';
         // Alloc rows — top 3 displayed; full list in tooltip
         const buildAllocRow = (dotBg, name, usd, pct, sub, loanAsset, lltv, util, utilColor, nameStyle='', pctStyle='') =>
           `<div class="alloc-item">
@@ -8310,7 +8178,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
           </div>` : '') +
           (v2Allocs.length > 3 ? `<div style="font-size:10px;color:var(--text-3);margin-top:3px;padding-left:15px">+${v2Allocs.length - 3} more · hover chart for all</div>` : '');
         // V2 risk score
-        const v2Score = calcRiskScoreV2(vault, v2Allocs);
+        const v2Score = calcRiskScore(vault);
         const v2Risk  = getRiskLevel(v2Score);
 
         // Sprint 2.3 / 2.4 — V2 governance surface (chip in header + drawer in body)
@@ -8325,7 +8193,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
               const untilH = Math.round((earliestPendingV2.validAtMs - nowMsV2) / 3600_000);
               const label  = untilH < 0 ? `T+${-untilH}h` : untilH < 24 ? `T-${untilH}h` : `T-${Math.round(untilH / 24)}d`;
               const color  = untilH < 24 ? 'var(--red)' : untilH < 72 ? 'var(--orange)' : 'var(--yellow)';
-              return `<span class="badge" style="background:${color}22;color:${color}" title="${escHtml(govFnName(earliestPendingV2.pc.functionName))} 生效倒计时">⏳ ${label}</span>`;
+              return `<span class="badge" style="background:${color}22;color:${color}" title="${escHtml(govActionLabel(earliestPendingV2.pc.functionName))} · ${t('govPendingTitle')}">⏳ ${label}</span>`;
             })()
           : '';
         const govDrawerHTMLV2 = buildV2GovTrigger(vault, pendingConfigsV2);
@@ -8344,7 +8212,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
                   <span class="badge badge-gray">${escHtml(assetSymbol)}</span>
                   <span class="badge badge-blue">${networkLabel(network)}</span>
                   ${warnings.some(w=>w.level==='RED') ? `<span class="badge badge-red">${t('labelHighRisk')}</span>` : warnings.some(w=>w.level==='YELLOW') ? `<span class="badge" style="background:var(--yellow-glow, oklch(var(--L-solid) .15 var(--h-warning)/.13));color:var(--yellow)">${t('labelCaution')}</span>` : ''}
-                  ${hasAlert ? `<span class="badge badge-red">⚠️ ${t('labelAlert')}</span>` : ''}
+                  ${alertBadgeHtml(al)}
                   ${pendingChipHTML}
                 </div>
               </div>
@@ -8366,10 +8234,10 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
               </div>
               <div class="metric${vault.withdrawTiers?.length ? ' liq-pop-trigger' : ''}"${liqPopAttrs(vault, positionUsd)}>
                 <div class="metric-label">${t('labelAvailLiq')}${vault.withdrawTiers?.length ? ' <span class="liq-pop-i" aria-hidden="true">ⓘ</span>' : ''}</div>
-                <div class="metric-value ${hasLiqAlert ? 'alert' : ''}">${fmtUSD(liqUsd)}${hasLiqAlert ? `<span class="alert-chip chip-red">${t('labelLow')}</span>` : ''}</div>
+                <div class="metric-value ${hasLiqAlert ? 'alert' : ''}">${fmtUSDorNA(liqUsd)}${hasLiqAlert ? `<span class="alert-chip chip-red">${t('labelLow')}</span>` : ''}</div>
                 <div style="font-size:10px;color:var(--text-3);margin-top:4px;display:inline-grid;grid-template-columns:max-content max-content;column-gap:6px;row-gap:1px">${(() => {
                   const bd = getV2LiquidityBreakdown(vault);
-                  const row = (label, val) => `<span style="opacity:.6">${label}</span><span style="font-variant-numeric:tabular-nums">${fmtUSD(val)}</span>`;
+                  const row = (label, val) => `<span style="opacity:.6">${label}</span><span style="font-variant-numeric:tabular-nums">${fmtUSDorNA(val)}</span>`;
                   return row('Adapter', bd.adapterLiq) + row('Idle', bd.idleLiq) + row('Dealloc', bd.deallocatableLiq);
                 })()}</div>
               </div>
@@ -8390,11 +8258,11 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
               </div>
               <div class="metric">
                 <div class="metric-label">${t('labelMarkets')}</div>
-                <div class="metric-value">${v2Allocs.length}</div>
+                <div class="metric-value">${v2All.length}</div>
                 <div style="font-size:11px;color:var(--text-3)">${t('labelActiveAlloc')}</div>
               </div>
             </div>
-            ${(v2Allocs.length > 0 || v2IdleUsd > 0) ? `
+            ${(v2All.length > 0 || v2IdleUsd > 0) ? `
             <div class="allocation-bar-wrap">
               <div class="allocation-title">${t('labelMarketExposure')}</div>
               <div class="alloc-donut-wrap">
@@ -8433,15 +8301,14 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
     const curatorName = getCuratorName(curatorAddr);
     const curatorVerified = isVerifiedCurator(curatorAddr);
     const warnings = vault.warnings || [];
-    // V1 allocs: filter <100K hidden, sort by position size desc
-    const allocsRaw = (vault.state?.allocation || []).filter(a => (a.supplyAssetsUsd || 0) >= 100000);
-    const allocs = [...allocsRaw].sort((a, b) => (b.supplyAssetsUsd || 0) - (a.supplyAssetsUsd || 0));
+    // 从大到小；不到 10 万的合成一块「其他」，总额照算
+    const allocsAll = vaultAllocs(vault), allocs = allocsAll.filter(a => a.supplyAssetsUsd >= 100000);
+    const allocSmallUsd = allocsAll.slice(allocs.length).reduce((s, a) => s + a.supplyAssetsUsd, 0);
     const score = calcRiskScore(vault);
     const risk = getRiskLevel(score);
 
-    const hasLiqAlert = isLow(liquidity, liqThreshold);
-    const hasApyAlert = vault.state?.netApy != null && isLow(apy, apyThreshold);
-    const hasAlert = hasLiqAlert || hasApyAlert || score >= 72;
+    const al = evaluateAlerts([pos], [], [], th);
+    const hasLiqAlert = has(al, 'liqZero', 'liqLow'), hasApyAlert = has(al, 'apyZero', 'apyLow'), hasAlert = al.alerts.length > 0;
 
     const bgColor = assetColor(assetSymbol, idx);
 
@@ -8449,7 +8316,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
     const v1bd = getV1LiquidityBreakdown(vault);
     const v1IdleUsd = v1bd.idleLiq;
     // Grand total for % calculation = deployed + idle
-    const allocDeployed = allocs.reduce((s, a) => s + (a.supplyAssetsUsd || 0), 0);
+    const allocDeployed = allocsAll.reduce((s, a) => s + a.supplyAssetsUsd, 0);
     const allocGrandTotal = Math.max(allocDeployed + v1IdleUsd, 1);
 
     // Allocation donut (sorted order, up to 8 markets + optional idle slice)
@@ -8457,6 +8324,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
       pct: (a.supplyAssetsUsd || 0) / allocGrandTotal * 100,
       color: ALLOC_COLORS[i % ALLOC_COLORS.length]
     }));
+    if (allocSmallUsd > 0) allocDonutSlices.push({ pct: allocSmallUsd / allocGrandTotal * 100, color: '#64748b' });
     if (v1IdleUsd > 0) allocDonutSlices.push({ pct: v1IdleUsd / allocGrandTotal * 100, color: '#94a3b8' });
     // Build tooltip JSON (must be before buildDonutSVG call)
     const v1TooltipItems = allocs.map((a, i) => ({
@@ -8467,9 +8335,10 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
       sub: (() => { const la = a.market?.loanAsset?.symbol||'?'; const ll = a.market?.lltv?(parseFloat(a.market.lltv)>1?(parseFloat(a.market.lltv)/1e18*100).toFixed(0):(parseFloat(a.market.lltv)*100).toFixed(0)):'?'; return `${la} LLTV:${ll}%`; })(),
       util: parseFloat(((a.market?.state?.utilization || 0) * 100).toFixed(1))
     }));
+    if (allocSmallUsd > 0) v1TooltipItems.push({ color: '#64748b', name: t('allocSmall'), usd: fmtUSD(allocSmallUsd), pct: (allocSmallUsd / allocGrandTotal * 100).toFixed(1), sub: t('allocSmallSub', { n: allocsAll.length - allocs.length }), util: undefined });
     if (v1IdleUsd > 0) v1TooltipItems.push({ color: '#94a3b8', name: 'Idle', usd: fmtUSD(v1IdleUsd), pct: (v1IdleUsd / allocGrandTotal * 100).toFixed(1), sub: 'Undeployed cash', util: undefined });
     const v1TooltipData = { items: v1TooltipItems, more: 0 };
-    const allocDonutSVG = (allocs.length > 0 || v1IdleUsd > 0) ? buildDonutSVG(allocDonutSlices, 72, v1TooltipData) : '';
+    const allocDonutSVG = (allocsAll.length > 0 || v1IdleUsd > 0) ? buildDonutSVG(allocDonutSlices, 72, v1TooltipData) : '';
 
     // Alloc rows — top 3 displayed; full list in donut tooltip
     const allocsDisplay = allocs.slice(0, 3);
@@ -8517,7 +8386,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
               <span class="badge badge-gray">${escHtml(assetSymbol)}</span>
               <span class="badge badge-blue">${networkLabel(network)}</span>
               ${warnings.some(w=>w.level==='RED') ? `<span class="badge badge-red">${t('labelHighRisk')}</span>` : warnings.some(w=>w.level==='YELLOW') ? `<span class="badge" style="background:var(--yellow-glow, oklch(var(--L-solid) .15 var(--h-warning)/.13));color:var(--yellow)">${t('labelCaution')}</span>` : ''}
-              ${hasAlert ? `<span class="badge badge-red">⚠️ ${t('labelAlert')}</span>` : ''}
+              ${alertBadgeHtml(al)}
             </div>
           </div>
         </div>
@@ -8542,12 +8411,12 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
           <div class="metric">
             <div class="metric-label">${t('labelAvailLiq')}</div>
             <div class="metric-value ${hasLiqAlert ? 'alert' : ''}">
-              ${fmtUSD(liquidity)}
+              ${fmtUSDorNA(liquidity)}
               ${hasLiqAlert ? `<span class="alert-chip chip-red">${t('labelLow')}</span>` : ''}
             </div>
             <div style="font-size:10px;color:var(--text-3);margin-top:4px;display:inline-grid;grid-template-columns:max-content max-content;column-gap:6px;row-gap:1px">${(() => {
               const bd = getV1LiquidityBreakdown(vault);
-              const row = (label, val) => `<span style="opacity:.6">${label}</span><span style="font-variant-numeric:tabular-nums">${fmtUSD(val)}</span>`;
+              const row = (label, val) => `<span style="opacity:.6">${label}</span><span style="font-variant-numeric:tabular-nums">${fmtUSDorNA(val)}</span>`;
               return row('Market', bd.marketLiq) + row('Idle', bd.idleLiq);
             })()}</div>
           </div>
@@ -8568,11 +8437,11 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
           </div>
           <div class="metric">
             <div class="metric-label">${t('labelMarkets')}</div>
-            <div class="metric-value">${allocs.length}</div>
+            <div class="metric-value">${allocsAll.length}</div>
             <div style="font-size:11px;color:var(--text-3)">${t('labelActiveAlloc')}</div>
           </div>
         </div>
-        ${(allocs.length > 0 || v1IdleUsd > 0) ? `
+        ${(allocsAll.length > 0 || v1IdleUsd > 0) ? `
         <div class="allocation-bar-wrap">
           <div class="allocation-title">${t('labelMarketExposure')}</div>
           <div class="alloc-donut-wrap">
@@ -8732,40 +8601,16 @@ function renderStats(positions, marketPositions = [], v2Positions = []) {
     v2Positions.reduce((s, p) => s + (p.vault?.netApy || 0) * (p.assetsUsd || 0), 0)
   ) / allActiveUsd;
 
-  const liqThreshold = liqLimit();
-  const apyThreshold = apyLimit();
-
-  let alertCount = 0;
-  // V1 vaults: one vault = one alert if ANY threshold is breached (OR logic)
-  positions.forEach(p => {
-    const v = p.vault;
-    const liq = getV1TotalLiquidity(v);
-    const apy = (v.state?.netApy || 0) * 100;
-    const hasLiq = isLow(liq, liqThreshold);
-    const hasApy = v.state?.netApy != null && isLow(apy, apyThreshold);
-    const hasRisk = calcRiskScore(v) >= 72;
-    if (hasLiq || hasApy || hasRisk) alertCount++;
-  });
-  // V2 vaults: same OR logic
-  v2Positions.forEach(p => {
-    const v = p.vault || {};
-    const liq = getV2TotalLiquidity(v);
-    const apy = (v.netApy || 0) * 100;
-    const hasLiq = isLow(liq, liqThreshold);
-    const hasApy = v.netApy != null && isLow(apy, apyThreshold);
-    if (hasLiq || hasApy || penaltyBreached(v, p.assetsUsd || 0)) alertCount++;
-  });
-  // Check market position health factors
-  marketPositions.forEach(mp => {
-    if (hfLow(mp.healthFactor)) alertCount++;
-  });
+  const { alerts, missing } = evaluateAlerts(positions, v2Positions, marketPositions, currentThresholds());
+  const alertCount = alerts.length;
 
   const totalCount = positions.length + v2Positions.length + marketPositions.length;
   document.getElementById('stat-total').textContent = fmtUSD(totalUsd);
   document.getElementById('stat-vaults').textContent = `${totalCount} ${t('statPositions')}`;
   document.getElementById('stat-apy').textContent = `${(weightedApy * 100).toFixed(2)}%`;
   document.getElementById('stat-alerts').textContent = alertCount;
-  document.getElementById('stat-alert-desc').textContent = alertCount > 0 ? `${alertCount} ${t('statNeedAttention')}` : t('statNormal');
+  document.getElementById('stat-alert-desc').textContent = alertCount > 0 ? `${alertCount} ${t('statNeedAttention')}`
+    : missing.length ? missingText(missing) : t('statNormal');   // 有数据没取到时不能写「无异常」
   updateThresholdChip();
   // Sprint 4.1 — keep governance badge & tab in sync with fresh positions
   if (typeof renderGovernanceTab === 'function') renderGovernanceTab();
@@ -8784,12 +8629,12 @@ function updateThresholdChip() {
   document.getElementById('threshold-chip-liq').textContent = liq > 0 ? liqStr : off(t('chipLiq'));
   document.getElementById('threshold-chip-apy').textContent = apy > 0 ? `${apy}%` : off('APY');
   document.getElementById('threshold-chip-hf').textContent  = hf > 0 ? `HF ${hf}` : off('HF');
-  document.getElementById('threshold-chip-pen').textContent = `${t('chipPen')} ${penaltyLimit()}%`;
+  document.getElementById('threshold-chip-pen').textContent = penaltyLimit() > 0 ? `${t('chipPen')} ${penaltyLimit()}%` : off(t('chipPen'));
   chip.style.display = 'inline-flex';
 }
 
 // Re-render chip on any threshold input change (no debounce — inputs are cheap)
-['liq-threshold', 'apy-threshold', 'bgm-th-hf', 'pen-threshold'].forEach(id => {
+Object.values(TH_INPUT).forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', updateThresholdChip);
 });
@@ -8798,12 +8643,13 @@ function updateThresholdChip() {
 // Render Alerts
 // ────────────────────────────────────────────
 // ─── Sprint 1.3 — alert lifecycle helpers ───
-// Fingerprint mirrors the Worker's `${vault}|${type}` convention so the same
-// key can eventually be shared between frontend snooze/ignore state and the
-// Worker's KV alertCooldowns. For now scope is localStorage-only.
-function alertFingerprint(vault, metric) {
-  return `${(vault?.address || '?').toLowerCase()}|LOCAL_${(metric || '').toUpperCase()}`;
+// 指纹 = `金库或市场 | 类型`，和 Worker 的推送指纹相同；取决于个人持仓的两类（健康因子、罚金）再加上钱包。
+// 只影响本机的警报记录，不影响推送。3.4.0 以前存的旧指纹（LOCAL_ 开头）继续有效
+function alertFingerprint(a) {
+  return `${a.id}|${a.type}${a.kind === 'hf' || a.kind === 'penalty' ? `|${(APP.wallet || '').toLowerCase()}` : ''}`;
 }
+const OLD_METRIC = { liqZero: 'LIQUIDITY', liqLow: 'LIQUIDITY', apyZero: 'APY', apyLow: 'APY', risk: 'RISK' };
+const alertKeys = a => [a.fingerprint, ...(OLD_METRIC[a.kind] ? [`${a.id}|LOCAL_${OLD_METRIC[a.kind]}`] : [])];
 
 function _readAlertMap(key) {
   try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; }
@@ -8812,12 +8658,13 @@ function _readAlertArr(key) {
   try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
 }
 
-function alertSnoozed(fp) {
+function alertSnoozed(a) {
   const map = _readAlertMap('morpho_alert_snooze');
-  return (map[fp] || 0) > Date.now();
+  return alertKeys(a).some(k => (map[k] || 0) > Date.now());
 }
-function alertIgnored(fp) {
-  return _readAlertArr('morpho_alert_ignore').includes(fp);
+function alertIgnored(a) {
+  const list = _readAlertArr('morpho_alert_ignore');
+  return alertKeys(a).some(k => list.includes(k));
 }
 
 function snoozeAlert(fp, hours = 24) {
@@ -8826,6 +8673,7 @@ function snoozeAlert(fp, hours = 24) {
   localStorage.setItem('morpho_alert_snooze', JSON.stringify(map));
   APP.alertHistory = APP.alertHistory.filter(a => a.fingerprint !== fp);
   renderAlerts();
+  updateAlertBadge();
   showToast('info', t('toastSnoozed', { h: hours }));
 }
 function ignoreAlert(fp) {
@@ -8834,12 +8682,13 @@ function ignoreAlert(fp) {
   localStorage.setItem('morpho_alert_ignore', JSON.stringify(arr));
   APP.alertHistory = APP.alertHistory.filter(a => a.fingerprint !== fp);
   renderAlerts();
+  updateAlertBadge();
   showToast('info', t('toastIgnored'));
 }
 
-function alertResolveUrl(alert) {
-  if (!alert.vaultAddress) return null;
-  return morphoVaultUrl(alert.vaultAddress, alert.chainId, alert.chainNetwork);
+function alertResolveUrl(a) {
+  if (!a.id.startsWith('0x')) return null;
+  return (a.isMarket ? morphoMarketUrl : morphoVaultUrl)(a.id, a.chainId, a.network);
 }
 
 function renderAlerts() {
@@ -8860,16 +8709,17 @@ function renderAlerts() {
   const html = APP.alertHistory.map(alert => {
     const resolveUrl = alertResolveUrl(alert);
     const fp = escHtml(alert.fingerprint || '');
+    const text = alertText(alert);
     const btns = [];
     if (resolveUrl) btns.push(`<a class="alert-btn primary" href="${escHtml(resolveUrl)}" target="_blank" rel="noopener">${resolveLabel}</a>`);
     if (fp) btns.push(`<button class="alert-btn" type="button" onclick="snoozeAlert('${fp}',24)">${snoozeLabel}</button>`);
     if (fp) btns.push(`<button class="alert-btn" type="button" onclick="ignoreAlert('${fp}')">${ignoreLabel}</button>`);
     return `
-    <div class="alert-item ${alert.type}">
-      <div class="alert-icon">${alert.icon}</div>
+    <div class="alert-item ${alert.severity}">
+      <div class="alert-icon">${text.icon}</div>
       <div class="alert-body">
-        <div class="alert-title">${escHtml(alert.title)}</div>
-        <div class="alert-desc">${escHtml(alert.desc)}</div>
+        <div class="alert-title">${escHtml(text.title)}</div>
+        <div class="alert-desc">${escHtml(text.desc)}</div>
         <div class="alert-time">${alert.time.toLocaleString(dateLocale())}</div>
         ${btns.length ? `<div class="alert-actions">${btns.join('')}</div>` : ''}
       </div>
@@ -9589,7 +9439,7 @@ function _expoAggregate(perWallet) {
         chain: v.chain?.network, chainId: v.chain?.id,
         asset: v.asset?.symbol,
         tvl: v.state?.totalAssetsUsd || 0,
-        exitable: getV1TotalLiquidity(v),
+        exitable: getV1TotalLiquidity(v),   // null = 没取到，不判断退出覆盖率
         breakdown: getV1LiquidityBreakdown(v),
       }, wallet, label, p.state?.assetsUsd || 0);
     }
@@ -9622,7 +9472,7 @@ function _expoAggregate(perWallet) {
   return [...byVault.values()].map(e => ({
     ...e,
     share:    e.tvl > 0 ? e.mine / e.tvl : null,
-    coverage: e.mine > 0 ? e.exitable / e.mine : null,
+    coverage: e.mine > 0 && e.exitable != null ? e.exitable / e.mine : null,
     parts:    e.parts.sort((a, b) => b.usd - a.usd),
   }));
 }
@@ -9747,7 +9597,7 @@ async function renderExposureTab() {
             </div>
             <div class="expo-metric">
               <span class="label">${escHtml(t('expoExitable'))}</span>
-              <span class="expo-metric__v">${fmtUSD(r.exitable)}</span>
+              <span class="expo-metric__v">${fmtUSDorNA(r.exitable)}</span>
               ${r.breakdown ? `<span class="expo-metric__s mono-dim">${
                 escHtml(t('expoBreakdown', {
                   a: fmtUSD(r.breakdown.adapterLiq ?? r.breakdown.marketLiq ?? 0),
@@ -9834,6 +9684,7 @@ function renderGovernanceTab() {
         vaultAddr: v.address,
         chain: v.chain?.network || '',
         functionName: pc.functionName,
+        change: govPendingChange(v, pc),
         validAtMs,
         txHash: pc.txHash,
         morphoUrl,
@@ -9872,7 +9723,7 @@ function renderGovernanceTab() {
                    <span class="gov-timeline-time" style="color:${stateColor}">${escHtml(timeStr)}</span>
                  </div>
                  <div class="gov-timeline-meta">
-                   <code class="gov-timeline-fn">${escHtml(govFnName(r.functionName))}</code>
+                   <code class="gov-timeline-fn">${escHtml(govFnName(r.functionName))}</code>${r.change ? `<span>${r.change}</span>` : ''}
                    <span class="gov-timeline-date">${dh === Infinity ? '' : escHtml(dateStr)}</span>
                  </div>
                </div>
@@ -10515,11 +10366,7 @@ async function renderPnlContent() {
     const amtClass     = isDeposit ? 'pos' : 'neg';
     const amtSign      = isDeposit ? '+' : '-';
     const dateStr      = tx.date.toLocaleDateString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const explorerBase = tx.chainNetwork?.toLowerCase().includes('base')     ? 'https://basescan.org/tx/'
-                       : tx.chainNetwork?.toLowerCase().includes('arbitrum') ? 'https://arbiscan.io/tx/'
-                       : tx.chainNetwork?.toLowerCase().includes('hyper')    ? 'https://explorer.hyperliquid.xyz/tx/'
-                       : tx.chainNetwork?.toLowerCase().includes('monad')    ? 'https://monad.explorer.xyz/tx/'
-                       : 'https://etherscan.io/tx/';
+    const explorerBase = (chainOf(tx.chainId) || chainOf(tx.chainNetwork))?.tx;   // 不认识的链不给链接，免得链到别的链
     const shortHash = tx.hash ? `${tx.hash.slice(0, 8)}…` : '';
     const v2Badge   = tx.isV2 ? `<span style="font-size:9px;padding:1px 4px;background:oklch(var(--L-solid) .12 var(--h-accent)/.13);color:var(--purple);border-radius:3px;margin-left:4px">V2</span>` : '';
 
@@ -10529,7 +10376,7 @@ async function renderPnlContent() {
       <div class="pnl-tx-type">${isDeposit ? t('pnlTxDeposit') : t('pnlTxWithdraw')}</div>
       <div class="pnl-tx-vault">${escHtml(tx.vaultName)}${v2Badge}<small>${escHtml(tx.assetSymbol)} · ${networkLabel(tx.chainNetwork)}</small></div>
       <div class="pnl-tx-amount ${amtClass}">${amtSign}${(parseFloat(tx.assetsRaw) / Math.pow(10, tx.decimals)).toLocaleString('en-US', {maximumFractionDigits: 4})} ${escHtml(tx.assetSymbol)}</div>
-      <div class="pnl-tx-hash">${shortHash ? `<a href="${explorerBase}${tx.hash}" target="_blank" title="${tx.hash}">${shortHash}</a>` : ''}</div>
+      <div class="pnl-tx-hash">${!shortHash ? '' : explorerBase ? `<a href="${explorerBase}${tx.hash}" target="_blank" rel="noopener" title="${tx.hash}">${shortHash}</a>` : `<span title="${tx.hash}">${shortHash}</span>`}</div>
     </div>`;
   }
 
@@ -10748,60 +10595,32 @@ function formatCountdown(seconds) {
   return `${seconds}s`;
 }
 
-// Official chain icons (inline SVG, brand colors)
+// 链图标，键是 CHAINS 的 slug；没有图标的链只显示名称
 const CHAIN_ICONS = {
   ethereum: `<svg width="12" height="12" viewBox="0 0 256 417" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-1px"><path fill="#627EEA" d="M127.961 0l-2.795 9.5v275.668l2.795 2.79 127.962-75.638z"/><path fill="#3C3C3B" d="M127.962 0L0 212.32l127.962 75.639V154.158z"/><path fill="#343434" d="M127.961 312.187l-1.575 1.92v98.199l1.575 4.6L256 236.587z"/><path fill="#8C8C8C" d="M127.962 416.905v-104.72L0 236.585z"/><path fill="#141414" d="M127.962 287.958l127.96-75.637-127.96-58.162z"/><path fill="#393939" d="M0 212.32l127.96 75.638V154.16z"/></svg>`,
   base: `<svg width="12" height="12" viewBox="0 0 111 111" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-1px"><path fill="#0052FF" d="M54.921 110.034C85.359 110.034 110.034 85.402 110.034 55.017C110.034 24.6 85.359 0 54.921 0C26.0238 0 2.36826 21.9939 0 50.1875H72.8267V59.8125H0C2.36826 88.0062 26.0238 110.034 54.921 110.034Z"/></svg>`,
   arbitrum: `<svg width="12" height="12" viewBox="0 0 2500 2500" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-1px"><circle cx="1250" cy="1250" r="1250" fill="#2D374B"/><path fill="#28A0F0" d="M1386 1040l-140-242-380 658h280zm228-242l-310 537 170 293 458-830z"/><path fill="#fff" d="M702 1854l100-173 198 173zm958-810l140 242 80-139-140-242zm-338 1082l88 152h320l-68-118-340-34z"/></svg>`,
   monad: `<svg width="12" height="12" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-1px"><circle cx="50" cy="50" r="50" fill="#836EF9"/><text x="50" y="68" text-anchor="middle" font-size="52" font-family="sans-serif" font-weight="400" fill="white">M</text></svg>`,
   polygon: `<svg width="12" height="12" viewBox="0 0 38.4 33.5" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-1px"><path fill="#8247E5" d="M29 10.2a2.4 2.4 0 0 0-2.4 0L21 13.4l-3.8 2.1-5.5 3.2a2.4 2.4 0 0 1-2.4 0L5.2 16a2.4 2.4 0 0 1-1.2-2V8.7a2.3 2.3 0 0 1 1.2-2l4-2.2a2.4 2.4 0 0 1 2.4 0l4 2.2a2.4 2.4 0 0 1 1.2 2v3.2l3.8-2.2V6.5a2.4 2.4 0 0 0-1.2-2l-7.8-4.5a2.4 2.4 0 0 0-2.4 0L1.2 4.5A2.4 2.4 0 0 0 0 6.5v9a2.4 2.4 0 0 0 1.2 2l7.8 4.5a2.4 2.4 0 0 0 2.4 0l5.5-3.1 3.8-2.2 5.5-3.1a2.4 2.4 0 0 1 2.4 0l4 2.2a2.3 2.3 0 0 1 1.2 2v5.3a2.3 2.3 0 0 1-1.2 2l-4 2.3a2.4 2.4 0 0 1-2.4 0l-4-2.3a2.3 2.3 0 0 1-1.2-2v-3.1l-3.8 2.2v3.2a2.4 2.4 0 0 0 1.2 2l7.8 4.5a2.4 2.4 0 0 0 2.4 0l7.8-4.5a2.4 2.4 0 0 0 1.2-2V12.2a2.4 2.4 0 0 0-1.2-2z"/></svg>`,
-  hyper: `<svg width="12" height="12" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-1px"><circle cx="50" cy="50" r="50" fill="#00C075"/><text x="50" y="68" text-anchor="middle" font-size="46" font-family="sans-serif" font-weight="400" fill="white">H</text></svg>`,
+  hyperevm: `<svg width="12" height="12" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-1px"><circle cx="50" cy="50" r="50" fill="#00C075"/><text x="50" y="68" text-anchor="middle" font-size="46" font-family="sans-serif" font-weight="400" fill="white">H</text></svg>`,
 };
 
 function networkLabel(network) {
-  const n = (network || '').toLowerCase();
-  if (n === 'mainnet' || n === 'ethereum') return `${CHAIN_ICONS.ethereum} Ethereum`;
-  if (n === 'base') return `${CHAIN_ICONS.base} Base`;
-  if (n.includes('arbitrum')) return `${CHAIN_ICONS.arbitrum} Arbitrum`;
-  if (n.includes('monad')) return `${CHAIN_ICONS.monad} Monad`;
-  if (n.includes('polygon')) return `${CHAIN_ICONS.polygon} Polygon`;
-  if (n.includes('hyper')) return `${CHAIN_ICONS.hyper} HyperEVM`;
-  return escHtml(network || '?');
+  const c = chainOf(network);
+  return c ? `${CHAIN_ICONS[c.slug] || ''} ${c.label}`.trim() : escHtml(network || '?');
 }
 
 function formatWarningType(type) {
   const maps = {
-    'zh-CN': {
-      'NOT_WHITELISTED': '未在 Morpho 官方白名单',
-      'UNRECOGNIZED_ORACLE': '使用非标准价格预言机',
-      'HARDCODED_ORACLE': '价格预言机硬编码（风险较高）',
-      'HARDCODED_ORACLE_FEED': '预言机数据源硬编码',
-      'INCORRECT_LTV': 'LTV 参数设置异常',
-      'BAD_DEBT': '存在坏账风险',
-      'ORACLE_NOT_VERIFIED': '预言机未经验证',
-    },
-    'zh-TW': {
-      'NOT_WHITELISTED': '未在 Morpho 官方白名單',
-      'UNRECOGNIZED_ORACLE': '使用非標準價格預言機',
-      'HARDCODED_ORACLE': '價格預言機硬編碼（風險較高）',
-      'HARDCODED_ORACLE_FEED': '預言機數據源硬編碼',
-      'INCORRECT_LTV': 'LTV 參數設置異常',
-      'BAD_DEBT': '存在壞賬風險',
-      'ORACLE_NOT_VERIFIED': '預言機未經驗證',
-    },
-    'en': {
-      'NOT_WHITELISTED': 'Not on Morpho whitelist',
-      'UNRECOGNIZED_ORACLE': 'Non-standard price oracle',
-      'HARDCODED_ORACLE': 'Hardcoded oracle (higher risk)',
-      'HARDCODED_ORACLE_FEED': 'Hardcoded oracle feed',
-      'INCORRECT_LTV': 'LTV parameter anomaly',
-      'BAD_DEBT': 'Bad debt risk',
-      'ORACLE_NOT_VERIFIED': 'Oracle not verified',
-    },
+    'zh-CN': { low_liquidity: '流动性过低', not_whitelisted: '未列入官方名单', short_timelock: '缓冲期过短' },
+    'zh-TW': { low_liquidity: '流動性過低', not_whitelisted: '未列入官方名單', short_timelock: '緩衝期過短' },
+    'en':    { low_liquidity: 'Low liquidity', not_whitelisted: 'Not on the official list', short_timelock: 'Short timelock' },
   };
-  const map = maps[CURRENT_LANG] || maps['zh-CN'];
-  return map[type] || type;
+  return (maps[CURRENT_LANG] || maps['zh-CN'])[String(type || '').toLowerCase()] || type;
 }
+
+/** 金额，没取到时显示「—」而不是 $0.00 */
+const fmtUSDorNA = n => (n == null ? '—' : fmtUSD(n));
 
 /** 金库图标：只用 https 图片，图片加载失败时显示代币首字母 */
 function vaultIconHtml(url, symbol) {
@@ -10843,32 +10662,20 @@ document.getElementById('wallet-input').addEventListener('keydown', e => {
 // ────────────────────────────────────────────
 // 网络筛选器（紧凑下拉 · 数据驱动）
 // ────────────────────────────────────────────
-// 链的品牌色。只列有真实品牌色的；没列到的链自动用中性色，
-// 所以往 MORPHO_CHAIN_SLUG 里加一条链，这里不改也能工作。
-const CHAIN_DOT = {
-  ethereum: 'var(--chain-ethereum, #627eea)',
-  base:     'var(--chain-base, #0052ff)',
-  arbitrum: 'var(--chain-arbitrum, #28a0f0)',
-  monad:    'var(--chain-monad, #836ef9)',
-  polygon:  '#8247e5',
-  optimism: '#ff0420',
-};
-const CHAIN_LABEL = { arbitrum: 'Arbitrum One' };
-
 /** 可选的网络列表。
- *  查询过之后只列**实际持有仓位的链**（12 条链里通常只占 1-2 条，
- *  列全 12 个是纯噪音）；还没查过就列 MORPHO_CHAIN_SLUG 里的全部。
+ *  查询过之后只列**实际持有仓位的链**（十几条链里通常只占 1-2 条，
+ *  全列出来是纯噪音）；还没查过就列 CHAINS 里的全部。选项的值是 slug。
  *  链集合取自**未筛选**的结果 —— 取筛选后的会导致选了 Base 之后
  *  列表里只剩 Base，再也切不回去。 */
 function netFilterOptions() {
   const slugs = APP.allChainSlugs && APP.allChainSlugs.length
     ? APP.allChainSlugs
-    : [...new Set(Object.values(MORPHO_CHAIN_SLUG))];
+    : Object.values(CHAINS).map(c => c.slug);
   return [{ value: 'all', label: t('netAll'), dot: null }].concat(
     slugs.map(sl => ({
       value: sl,
-      label: CHAIN_LABEL[sl] || (sl.charAt(0).toUpperCase() + sl.slice(1)),
-      dot:   CHAIN_DOT[sl] || 'var(--text-3)',
+      label: chainOf(sl)?.label || sl,
+      dot:   chainOf(sl)?.dot || 'var(--text-3)',
       n:     (APP.chainCounts && APP.chainCounts[sl]) || 0,
     }))
   );
@@ -10964,7 +10771,7 @@ loadSettings();
 })();
 
 // F8 — load curator address → display-name map from Morpho API (fire-and-forget).
-// Cached for the session; falls back to hardcoded CURATOR_MAP on failure.
+// Cached for the session; shows short addresses on failure.
 fetchCurators();
 
 // Sprint 1.7 — sync <meta name="theme-color"> to the actual system scheme
@@ -11433,12 +11240,7 @@ function bgmGetConfig() {
     // 后端 handleSubscribe 一直在收 label、Telegram 消息里一直在用 config.label，
     // 只是前端从没发过，所以推送里显示的是地址缩写。加这一行就变成钱包备注名。
     label: (w && w.label) || wsShortLabel(wallet),
-    thresholds: {
-      liquidity: liqLimit(),
-      apy: apyLimit(),
-      healthFactor: hfLimit(),
-      penalty: penaltyLimit(),
-    }
+    thresholds: currentThresholds(),
   };
 }
 
@@ -11507,18 +11309,18 @@ function bgmRender() {
 
   const notes = [];
   if (on) {
-    const now = { liquidity: liqLimit(), apy: apyLimit(), healthFactor: hfLimit(), penalty: penaltyLimit() };
+    const now = currentThresholds();
     const show = {
       liquidity: v => `${t('chipLiq')} ${v > 0 ? fmtUSD(v) : t('labelOff')}`,
       apy: v => `APY ${v > 0 ? v + '%' : t('labelOff')}`,
       healthFactor: v => `${t('labelHealthFactor')} ${v > 0 ? v : t('labelOff')}`,
-      penalty: v => `${t('chipPen')} ${v}%`,
+      penalty: v => `${t('chipPen')} ${v > 0 ? v + '%' : t('labelOff')}`,
     };
     const diff = Object.keys(now).filter(k => d.thresholds?.[k] != null && Number(d.thresholds[k]) !== now[k]);
     if (diff.length) notes.push(escHtml(t('bgmThDiff', { list: diff.map(k => show[k](Number(d.thresholds[k]))).join(' · ') })));
     if (d.skipped?.length) notes.push(`${escHtml(t('bgmSkipped', { n: d.skipped.length }))}
       ${d.skipped.map(x => {
-        const slug = MORPHO_CHAIN_SLUG[x.chainId], id = escHtml(x.id), short = escHtml(`${String(x.id).slice(0, 8)}…${String(x.id).slice(-6)}`);
+        const slug = CHAINS[x.chainId]?.slug, id = escHtml(x.id), short = escHtml(`${String(x.id).slice(0, 8)}…${String(x.id).slice(-6)}`);
         const name = `${t(x.kind === 'market' ? 'bgmKindMarket' : 'bgmKindVault')} ${short}`;
         return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px">
           ${slug ? `<a href="https://app.morpho.org/${slug}/${x.kind === 'market' ? 'market' : 'vault'}/${id}" target="_blank" rel="noopener" style="color:var(--blue)">${name}</a>` : `<span>${name}</span>`}

@@ -15,7 +15,7 @@ function _mmSlot() {
 }
 function _mmRelease() { const n = _mmQueue.shift(); if (n) n(); else _mmActive--; }
 
-// tries：Merkl 奖励是可有可无的数据，只试 1 次，它出问题时不拖慢整页（失败按 0 奖励处理）
+// tries：Merkl 奖励是可有可无的数据，只试 1 次，它出问题时不拖慢整页（失败记为「不知道」，见 rewardUnknown）
 async function mmRest(path, base = MM_READ_API, tries = 3) {
   let lastErr;
   for (let i = 0; i < tries; i++) {
@@ -64,7 +64,8 @@ function mmUnits(raw, decimals) {
   const b = BigInt(raw), d = 10n ** BigInt(decimals);
   return Number(b / d) + Number(b % d) / Number(d);
 }
-const mmUsd = (amount, px) => (px == null ? null : amount * px);
+const mmNum = (raw, decimals) => (raw == null ? null : mmUnits(raw, decimals));   // 接口没给就是 null，不当成 0
+const mmUsd = (amount, px) => (amount == null || px == null ? null : amount * px);
 const mmWad = raw => (raw == null ? 0 : mmUnits(raw, 18));
 // increase_timelock → IncreaseTimelock，与 GraphQL pendingConfigs.functionName 的写法一致
 const mmPascal = s => String(s || '').replace(/(^|_)([a-z])/g, (_, __, c) => c.toUpperCase());
@@ -113,10 +114,10 @@ async function mmRewards(cid, vaultAddr) {
     return [...bySym].map(([symbol, supplyApr]) => ({ asset: { symbol }, supplyApr }));
   } catch (e) {
     console.warn(`[merkl] ${cid}:${vaultAddr}: ${e.message}`);
-    return [];
+    return null;   // 没查到，不等于没有奖励
   }
 }
-const mmRewardSum = rewards => rewards.reduce((s, r) => s + r.supplyApr, 0);
+const mmRewardSum = rewards => (rewards || []).reduce((s, r) => s + r.supplyApr, 0);
 
 // 每天的奖励年化（小数），用于收益率曲线。Merkl 每日记录取 avg，剔除 hasUntrustedContribution 的记录
 async function mmRewardByDay(cid, vaultAddr) {
@@ -143,10 +144,9 @@ async function mmRewardByDay(cid, vaultAddr) {
 }
 
 // ── 历史价格（DefiLlama，Read API 的价格也来自它）：一个代币一次请求，按天取 ──
-const MM_LLAMA_CHAIN = { 1: 'ethereum', 8453: 'base', 42161: 'arbitrum', 143: 'monad', 10: 'optimism', 137: 'polygon', 130: 'unichain', 747474: 'katana' };
 async function mmPriceAt(cid, addr, startTs) {
   const [now, tok] = await Promise.all([mmPrice(cid, addr), mmToken(cid, addr)]);
-  const key = MM_LLAMA_CHAIN[cid];
+  const key = CHAINS[cid]?.llama;   // 链信息表在 index.html
   // 稳定币直接用现价：价格源之间 0.03% 的噪声放在几十万美元的组合上，会盖过一个月的真实收益
   if (!key || (tok?.tags || []).includes('stablecoin')) return () => now;
   const days = Math.min(400, Math.ceil((Date.now() / 1000 - startTs) / 86400) + 2);
@@ -256,12 +256,14 @@ async function mmV1Vault(cid, addr, asset, { light = false } = {}) {
     mmListed('vaults-v1', cid),
   ]);
   const n = raw => mmUnits(raw || '0', asset.decimals), px = asset.price.usd;
-  const total = n(state.total_assets);
+  const total = n(state.total_assets), withdrawable = mmNum(state.withdrawable_assets, asset.decimals);
+  const reward = mmRewardSum(rewards) > 10 ? [] : rewards || [];   // 超过 10 倍（1000%）的奖励是异常数据，不计。与 Worker 的 apyPct 同口径
   const out = {
     address: vault.address, name: vault.name, symbol: vault.symbol, chain, asset,
-    liquidity: { underlying: null, usd: 0 },
-    state: { netApy: apy == null ? null : apy + mmRewardSum(rewards), netApyExcludingRewards: apy, totalAssetsUsd: mmUsd(total, px),
-      fee: mmWad(vault.fee_wad), curator: vault.curator, allRewards: rewards, allocation: [] },
+    withdrawableUsd: mmUsd(withdrawable, px),   // 当下可提总额；null = 没取到
+    rewardUnknown: rewards == null,
+    state: { netApy: apy == null ? null : apy + mmRewardSum(reward), netApyExcludingRewards: apy, totalAssetsUsd: mmUsd(total, px),
+      fee: mmWad(vault.fee_wad), curator: vault.curator, allRewards: reward, allocation: [] },
     warnings: [], metadata: { description: null },
   };
   if (light) return out;
@@ -272,12 +274,9 @@ async function mmV1Vault(cid, addr, asset, { light = false } = {}) {
     market: markets[i], supplyAssetsUsd: mmUsd(n(a.supply_assets), px),
     supplyCap: a.supply_cap, supplyCapUsd: mmUsd(n(a.supply_cap), px), supplyQueueIndex: a.supply_queue_index,
   }));
-  const deployed = active.reduce((s, a) => s + n(a.supply_assets), 0);
-  // 页面按「流动性适配器 + 可撤回 + 闲置」三段算总流动性；这里让三段加起来等于官方的可取额度
-  out.liquidity = { underlying: null, usd: mmUsd(Math.max(0, n(state.withdrawable_assets) - Math.max(0, total - deployed)), px) };
   if (!listed.has(vault.address.toLowerCase())) out.warnings.push({ type: 'not_whitelisted', level: 'YELLOW' });
-  if (Number(vault.timelock_seconds) < 3 * 86400) out.warnings.push({ type: 'short_timelock', level: 'RED' });
-  if (total > 0 && n(state.withdrawable_assets) < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });
+  if (vault.timelock_seconds != null && Number(vault.timelock_seconds) < 3 * 86400) out.warnings.push({ type: 'short_timelock', level: 'RED' });
+  if (total > 0 && withdrawable != null && withdrawable < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });
   return out;
 }
 
@@ -335,37 +334,43 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
       functionName: t.function_name, duration: Number(t.timelock_seconds),
       abdicatedAt: t.is_abdicated ? (t.abdicated_at_timestamp ?? 1) : null,
     })),
-    listingHistory: [], pendingConfigs: { items: [] },
+    rewardUnknown: rewards == null, listed: null, withdrawTiers: null,
+    pendingConfigs: { items: [] },
   };
   if (light) return out;
   const n = raw => mmUnits(raw || '0', asset.decimals), px = asset.price.usd;
   const idle = n(state.idle_assets);
-  const force = (wopt?.adapter_penalties || []).reduce((s, a) => s + n(a.force_deallocatable_assets), 0);
+  // 可提流动性的每一项：接口没给就是 null（不知道），不当成 0。与 Worker 同口径
+  const q = raw => mmNum(raw, asset.decimals);
+  const direct = q(state.withdrawable_assets);
+  const force = wopt?.adapter_penalties ? wopt.adapter_penalties.reduce((s, a) => { const x = q(a.force_deallocatable_assets); return s == null || x == null ? null : s + x; }, 0) : null;
   const total = n(state.total_assets);
   Object.assign(out, {
     totalAssetsUsd: mmUsd(total, px),
-    liquidityUsd: mmUsd(Math.max(0, n(state.withdrawable_assets) - idle), px) ?? 0,
+    liquidityUsd: mmUsd(direct == null ? null : Math.max(0, direct - idle), px),
     idleAssetsUsd: mmUsd(idle, px) ?? 0,
-    forceDeallocatableLiquidityUsd: mmUsd(force, px) ?? 0,
+    forceDeallocatableLiquidityUsd: mmUsd(force, px),
     // 提款按罚金从低到高取用：直接可提（含闲置）→ 各通道强制取回（收该通道罚金率）。与 Worker 的 withdrawTiers 同口径
     // 流动性明细弹窗、卡片上的 ⓘ 和罚金超限提示都读它
-    withdrawTiers: [
-      { kind: 'direct', adapter: null, usd: mmUsd(n(state.withdrawable_assets), px) ?? 0, rate: 0 },
-      ...(wopt?.adapter_penalties || []).map(a => ({
+    withdrawTiers: wopt?.adapter_penalties ? [
+      { kind: 'direct', adapter: null, usd: mmUsd(direct, px), rate: 0 },
+      ...wopt.adapter_penalties.map(a => ({
         kind: a.adapter_kind || 'adapter', adapter: (a.adapter_address || '').toLowerCase(),
-        usd: mmUsd(n(a.force_deallocatable_assets), px) ?? 0, rate: mmUnits(a.penalty_rate_wad || '0', 18),
+        usd: mmUsd(q(a.force_deallocatable_assets), px), rate: mmNum(a.penalty_rate_wad, 18),
       })),
-    ].sort((a, b) => a.rate - b.rate),
+    ].sort((a, b) => (a.rate ?? 1) - (b.rate ?? 1)) : null,   // 费率不知道的排最后；null = 罚金信息没取到
     sharePrice: state.share_price_ray ? mmUnits(state.share_price_ray, 27) : null,
     allocators: allocators.map(a => ({ allocator: { address: a.role_address } })),
     sentinels: sentinels.map(s => ({ sentinel: { address: s.role_address } })),
-    listingHistory: [{ action: listed.has(vault.address.toLowerCase()) ? 'Added' : 'Removed', timestamp: 0 }],
+    listed: listed.has(vault.address.toLowerCase()),   // Read API 没有上架日期，只知道现在在不在名单里
     // 接口认不出类型的提案（unknown 或没给）：没过期的照样显示为「未知操作」，过期的不留。与 Worker 的 fetchGov 同口径
     pendingConfigs: { items: pending.filter(a => (a.action_type && a.action_type !== 'unknown') || !(a.executable_at_timestamp < Date.now() / 1000 - 86400))
-      .map(a => ({ validAt: a.executable_at_timestamp, functionName: mmPascal(a.action_type || 'unknown'), txHash: a.submitted_transaction_hash })) },
+      .map(a => ({ validAt: a.executable_at_timestamp, functionName: mmPascal(a.action_type || 'unknown'), txHash: a.submitted_transaction_hash,
+        // 罚金率调整提案带上通道和新费率，页面写「0% → 0.50%」
+        ...(a.action_type === 'set_force_deallocate_penalty' && a.parameters ? { adapter: (a.parameters.adapter || '').toLowerCase(), newRate: mmNum(a.parameters.new_penalty_wad, 18) } : {}) })) },
   });
   if (!listed.has(vault.address.toLowerCase())) out.warnings.push({ type: 'not_whitelisted', level: 'YELLOW' });
-  if (total > 0 && n(state.withdrawable_assets) + force < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });
+  if (total > 0 && direct != null && force != null && direct + force < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });
   return out;
 }
 

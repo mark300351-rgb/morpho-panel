@@ -17,7 +17,8 @@ html = html[:c] + html[d:]
 
 # 0b. 代码里出现的网站，要么在 CSP 允许名单里，要么确定只是给人点的链接
 csp = re.search(r'Content-Security-Policy" content="([^"]+)"', html).group(1)
-LINK_ONLY = {'app.morpho.org', 't.me', 'www.w3.org', 'mark300351-rgb.github.io', 'etherscan.io', 'basescan.org', 'arbiscan.io', 'explorer.hyperliquid.xyz', 'monad.explorer.xyz'}
+LINK_ONLY = {'app.morpho.org', 't.me', 'www.w3.org', 'mark300351-rgb.github.io'} | {
+    re.match(r'https://([^/]+)', u).group(1) for u in re.findall(r"\btx: '(https://[^']+)'", html)}   # 区块浏览器，见 CHAINS 表
 hosts = set(re.findall(r'https?://([a-zA-Z0-9.-]+)', html.replace(csp, '')))
 bad += [f'网站 {h} 不在 CSP 允许名单里，页面会连不上（只是链接的话加进 check.py 的 LINK_ONLY）' for h in sorted(hosts - set(re.findall(r'https://([\w.-]+)', csp)) - LINK_ONLY)]
 if re.search(r'<script[^>]+src=', html):
