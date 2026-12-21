@@ -3709,10 +3709,17 @@ input:focus, select:focus, textarea:focus {
               <label for="bgm-th-hf" style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px" data-i18n="bgmThHf">💔 健康因子警戒线</label>
               <input id="bgm-th-hf" type="number" step="0.1" min="0" value="1.2" style="width:100%;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);outline:none;margin-top:3px;box-sizing:border-box">
             </div>
-            <div style="flex:1 1 220px;max-width:360px">
-              <label for="bgm-key" style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px" data-i18n="bgmKey">🔑 管理密钥</label>
-              <input id="bgm-key" type="password" autocomplete="off" spellcheck="false" data-i18n="bgmKeyPh" data-i18n-attr="placeholder" placeholder="启用后台监控需要" onchange="bgmSaveKey()" style="width:100%;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);outline:none;margin-top:3px;box-sizing:border-box">
-            </div>
+            <form id="bgm-login" onsubmit="event.preventDefault();bgmLogin()" style="display:none;flex:1 1 240px;max-width:340px">
+              <label for="bgm-code" style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px" data-i18n="bgmCode">验证码（2FA）</label>
+              <div style="display:flex;gap:8px;align-items:flex-end">
+                <input id="bgm-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-i18n="bgmCodePh" data-i18n-attr="placeholder" placeholder="验证器上的 6 位码" oninput="this.value=this.value.replace(/\D/g,'');if(this.value.length===6)bgmLogin()" style="width:100%;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);outline:none;margin-top:3px;box-sizing:border-box;flex:1;min-width:0">
+                <button id="bgm-btn-login" class="btn btn-secondary" type="submit" style="padding:8px 16px;font-size:12px;white-space:nowrap" data-i18n="bgmLogin">登录</button>
+              </div>
+            </form>
+          </div>
+          <div id="bgm-session" style="display:none;font-size:11px;color:var(--text-3);margin-bottom:12px">
+            <span id="bgm-session-text"></span>
+            <a href="#" onclick="event.preventDefault();bgmLogout()" style="color:var(--blue);margin-left:8px" data-i18n="bgmLogout">退出登录</a>
           </div>
           <div id="bgm-notes"></div>
 
@@ -4106,11 +4113,11 @@ const I18N = {
     bgmTitle:'⏰ 后台持续监控', 
     bgmThHf:'健康因子',
     bgmStart:'启动后台监控', bgmStop:'停止后台监控', bgmTrigger:'立即检查一次',
-    bgmNote:'ⓘ 你的 Telegram 凭证仅发送到 Cloudflare Worker 并加密存储在 KV 中，不经过任何第三方。只有填了管理密钥、并且在后台名单里的钱包才能启用。',
+    bgmNote:'ⓘ 你的 Telegram 凭证仅发送到 Cloudflare Worker 并加密存储在 KV 中，不经过任何第三方。需要先用验证码登录；监控哪些钱包由你在本页决定，每个钱包独立监控。',
     bgmOkSubscribe:'✅ 后台监控已启动，请查看 Telegram 确认消息', bgmOkUnsubscribe:'⏹ 后台监控已停止',
     bgmOkTrigger:'🔍 检查完成', bgmErrWallet:'请输入有效的钱包地址', bgmErrTg:'请填写 Telegram Bot Token 和 Chat ID',
     bgmLastCheck:'上次检查',
-    // 3.2.0：管理密钥、后台状态、阈值 0、单链失败
+    // 3.2.0：验证码登录、后台状态、阈值 0、单链失败
     chipLiq:'流动性',
     chipOffTpl:'{name} 已关闭',
     labelOff:'已关闭',
@@ -4119,11 +4126,20 @@ const I18N = {
     chainFailTitle:'有的链没有取到数据',
     chainFailDesc:'{chains} 的 V2 持仓没有取到，下面的金额可能偏低。稍后再查询一次。',
     autoRefreshFail:'❌ 自动刷新失败，页面显示的是上一次的数字',
-    bgmKey:'管理密钥',
-    bgmKeyPh:'启用和查看后台监控需要',
     bgmUpdate:'更新后台设置',
     bgmStatusStale:'后台检查已中断',
-    bgmStatusKey:'需要管理密钥',
+    bgmStatusKey:'需要登录',
+    bgmCode:'验证码（2FA）',
+    bgmCodePh:'验证器上的 6 位码',
+    bgmLogin:'登录',
+    bgmLogout:'退出登录',
+    bgmLoggedIn:'这台设备已登录，{date} 前不用再输验证码',
+    bgmOkLogin:'✅ 已登录',
+    bgmErrCodeLen:'请输入 6 位验证码',
+    bgmErrCode:'验证码不对或已用过，请等下一个再试',
+    bgmErrLogin:'登录已失效，请重新输入验证码',
+    bgmErrLocked:'错误次数太多，{time} 之后再试',
+    bgmErrNoOtp:'后台还没有绑定身份验证器',
     bgmStatusUnknown:'后台状态未知',
     bgmStatusCombined:'选单个钱包查看后台状态',
     bgmLastOk:'最近一次成功检查：{ago}（后台每 30 分钟记一次）',
@@ -4138,8 +4154,6 @@ const I18N = {
     bgmAllowBtn:'加入监控',
     bgmOkAllow:'✅ 已加入监控，5 分钟内开始检查',
     bgmOkUpdate:'✅ 后台设置已更新，请查看 Telegram 确认消息',
-    bgmErrKey:'管理密钥不对或没填，请在后台监控区填写',
-    bgmErrAllow:'这个钱包不在后台允许的名单里，需要先加进名单',
     bgmErrRate:'操作太频繁，请过几分钟再试',
     bgmSendFail:'❌ 有 {n} 组提醒没能发到 Telegram，后台会在下一次检查时重发',
     labelWallet:'钱包地址', labelNetwork:'网络', placeholderWallet:'0x... 输入以太坊钱包地址',
@@ -4394,11 +4408,11 @@ const I18N = {
     bgmTitle:'⏰ 後台持續監控', 
     bgmThHf:'健康因子',
     bgmStart:'啟動後台監控', bgmStop:'停止後台監控', bgmTrigger:'立即檢查一次',
-    bgmNote:'ⓘ 你的 Telegram 憑證僅發送到 Cloudflare Worker 並加密存儲，不經過任何第三方。只有填了管理密鑰、並且在後台名單裡的錢包才能啟用。',
+    bgmNote:'ⓘ 你的 Telegram 憑證僅發送到 Cloudflare Worker 並加密存儲，不經過任何第三方。需要先用驗證碼登入；監控哪些錢包由你在本頁決定，每個錢包獨立監控。',
     bgmOkSubscribe:'✅ 後台監控已啟動，請查看 Telegram 確認消息', bgmOkUnsubscribe:'⏹ 後台監控已停止',
     bgmOkTrigger:'🔍 檢查完成', bgmErrWallet:'請輸入有效的錢包地址', bgmErrTg:'請填寫 Telegram Bot Token 和 Chat ID',
     bgmLastCheck:'上次檢查',
-    // 3.2.0：管理密钥、后台状态、阈值 0、单链失败
+    // 3.2.0：验证码登录、后台状态、阈值 0、单链失败
     chipLiq:'流動性',
     chipOffTpl:'{name} 已關閉',
     labelOff:'已關閉',
@@ -4407,11 +4421,20 @@ const I18N = {
     chainFailTitle:'有的鏈沒有取到數據',
     chainFailDesc:'{chains} 的 V2 持倉沒有取到，下面的金額可能偏低。稍後再查詢一次。',
     autoRefreshFail:'❌ 自動刷新失敗，頁面顯示的是上一次的數字',
-    bgmKey:'管理密鑰',
-    bgmKeyPh:'啟用和查看後台監控需要',
     bgmUpdate:'更新後台設定',
     bgmStatusStale:'後台檢查已中斷',
-    bgmStatusKey:'需要管理密鑰',
+    bgmStatusKey:'需要登入',
+    bgmCode:'驗證碼（2FA）',
+    bgmCodePh:'驗證器上的 6 位碼',
+    bgmLogin:'登入',
+    bgmLogout:'登出',
+    bgmLoggedIn:'這台裝置已登入，{date} 前不用再輸驗證碼',
+    bgmOkLogin:'✅ 已登入',
+    bgmErrCodeLen:'請輸入 6 位驗證碼',
+    bgmErrCode:'驗證碼不對或已用過，請等下一個再試',
+    bgmErrLogin:'登入已失效，請重新輸入驗證碼',
+    bgmErrLocked:'錯誤次數太多，{time} 之後再試',
+    bgmErrNoOtp:'後台還沒有綁定身份驗證器',
     bgmStatusUnknown:'後台狀態未知',
     bgmStatusCombined:'選單個錢包查看後台狀態',
     bgmLastOk:'最近一次成功檢查：{ago}（後台每 30 分鐘記一次）',
@@ -4426,8 +4449,6 @@ const I18N = {
     bgmAllowBtn:'加入監控',
     bgmOkAllow:'✅ 已加入監控，5 分鐘內開始檢查',
     bgmOkUpdate:'✅ 後台設定已更新，請查看 Telegram 確認消息',
-    bgmErrKey:'管理密鑰不對或沒填，請在後台監控區填寫',
-    bgmErrAllow:'這個錢包不在後台允許的名單裡，需要先加進名單',
     bgmErrRate:'操作太頻繁，請過幾分鐘再試',
     bgmSendFail:'❌ 有 {n} 組提醒沒能發到 Telegram，後台會在下一次檢查時重發',
     labelWallet:'錢包地址', labelNetwork:'網絡', placeholderWallet:'0x... 輸入以太坊錢包地址',
@@ -4681,11 +4702,11 @@ const I18N = {
     bgmTitle:'⏰ Background Monitoring', 
     bgmThHf:'Health Factor',
     bgmStart:'Start Background Monitor', bgmStop:'Stop Monitor', bgmTrigger:'Check Now',
-    bgmNote:'ⓘ Your Telegram credentials are only sent to the Cloudflare Worker and stored in encrypted KV. No third parties involved. Only wallets on the allowed list can be monitored, and an admin key is required.',
+    bgmNote:'ⓘ Your Telegram credentials are only sent to the Cloudflare Worker and stored in encrypted KV. No third parties involved. Sign in with a code first. You choose which wallets to monitor on this page; each one is monitored independently.',
     bgmOkSubscribe:'✅ Background monitor started. Check Telegram for confirmation.', bgmOkUnsubscribe:'⏹ Background monitor stopped.',
     bgmOkTrigger:'🔍 Check complete', bgmErrWallet:'Please enter a valid wallet address', bgmErrTg:'Please fill in Telegram Bot Token and Chat ID',
     bgmLastCheck:'Last check',
-    // 3.2.0：管理密钥、后台状态、阈值 0、单链失败
+    // 3.2.0：验证码登录、后台状态、阈值 0、单链失败
     chipLiq:'Liquidity',
     chipOffTpl:'{name} off',
     labelOff:'off',
@@ -4694,11 +4715,20 @@ const I18N = {
     chainFailTitle:'Some chains did not load',
     chainFailDesc:'V2 positions on {chains} could not be loaded, so the totals below may be too low. Try again shortly.',
     autoRefreshFail:'❌ Auto-refresh failed. The page still shows the previous numbers.',
-    bgmKey:'Admin key',
-    bgmKeyPh:'Needed to use background monitoring',
     bgmUpdate:'Update background settings',
     bgmStatusStale:'Background checks stopped',
-    bgmStatusKey:'Admin key needed',
+    bgmStatusKey:'Sign-in needed',
+    bgmCode:'Code (2FA)',
+    bgmCodePh:'6-digit authenticator code',
+    bgmLogin:'Sign in',
+    bgmLogout:'Sign out',
+    bgmLoggedIn:'This device is signed in. No code needed until {date}.',
+    bgmOkLogin:'✅ Signed in',
+    bgmErrCodeLen:'Enter the 6-digit code',
+    bgmErrCode:'Wrong or already used code. Wait for the next one.',
+    bgmErrLogin:'Signed out. Enter a new code.',
+    bgmErrLocked:'Too many wrong codes. Try again after {time}.',
+    bgmErrNoOtp:'No authenticator has been linked to the background monitor yet',
     bgmStatusUnknown:'Background status unknown',
     bgmStatusCombined:'Pick one wallet to see its status',
     bgmLastOk:'Last successful check: {ago} (recorded every 30 minutes)',
@@ -4713,8 +4743,6 @@ const I18N = {
     bgmAllowBtn:'Monitor this',
     bgmOkAllow:'✅ Added. Checks start within 5 minutes.',
     bgmOkUpdate:'✅ Background settings updated. Check Telegram for confirmation.',
-    bgmErrKey:'Admin key is missing or wrong. Enter it in the background monitoring section.',
-    bgmErrAllow:'This wallet is not on the background monitor’s allowed list. Add it there first.',
     bgmErrRate:'Too many requests. Try again in a few minutes.',
     bgmSendFail:'❌ {n} alert message(s) could not be sent to Telegram. They will be retried at the next check.',
     labelWallet:'Wallet Address', labelNetwork:'Network', placeholderWallet:'0x... Enter wallet address',
@@ -11008,35 +11036,67 @@ setTimeout(() => {
 // ────────────────────────────────────────────
 const BGM_API = WORKER_BASE;
 
-const BGM_KEY = 'mm-bgm-key';   // 管理密钥，只存在这台设备的浏览器里
+const BGM_SESSION = 'mm-bgm-session';   // 登录凭证 { token, expiresAt }，只存在这台设备的浏览器里
 const BGM_STALE_MIN = 60;       // 超过这么久没有成功检查算停摆（与 Worker 的 STALE_AFTER_MIN 一致）
 let _bgmSeq = 0;
 
 (function initBgmStatus() {
-  try { document.getElementById('bgm-key').value = localStorage.getItem(BGM_KEY) || ''; } catch {}
   setTimeout(() => {
     if (!isCombined()) bgmCheckStatus(document.getElementById('wallet-input').value);
   }, 500);
   setInterval(bgmRender, 60_000);   // 「X 分钟前」要自己往前走
 })();
 
-function bgmSaveKey() {
-  try { localStorage.setItem(BGM_KEY, document.getElementById('bgm-key').value.trim()); } catch {}
-  bgmCheckStatus(APP.wallet || document.getElementById('wallet-input').value);
+function bgmSession() {
+  try {
+    const x = JSON.parse(localStorage.getItem(BGM_SESSION) || 'null');
+    return x && Date.parse(x.expiresAt) > Date.now() ? x : null;
+  } catch { return null; }
 }
 
-/** 调用 Worker 接口：带上管理密钥，把常见错误换成看得懂的话 */
+/** 用验证器上的 6 位码登录，之后这台设备 90 天内不用再输 */
+let _bgmLoggingIn = false;
+async function bgmLogin() {
+  const input = document.getElementById('bgm-code'), btn = document.getElementById('bgm-btn-login');
+  if (_bgmLoggingIn) return;   // 填满 6 位会自动提交，避免再按一次变成重复提交
+  if (input.value.length !== 6) { showToast('error', t('bgmErrCodeLen')); return; }
+  _bgmLoggingIn = btn.disabled = true;
+  try {
+    const { token, expiresAt } = await bgmCall('/api/login', { code: input.value });
+    localStorage.setItem(BGM_SESSION, JSON.stringify({ token, expiresAt }));
+    showToast('success', t('bgmOkLogin'));
+    await bgmCheckStatus(APP.wallet || document.getElementById('wallet-input').value);
+  } catch (e) {
+    showToast('error', e.message);
+  }
+  input.value = '';
+  _bgmLoggingIn = btn.disabled = false;
+}
+
+/** 只让这台设备退出，后台监控照常运行 */
+function bgmLogout() {
+  localStorage.removeItem(BGM_SESSION);
+  _bgmSeq++;
+  bgmSet('key');
+}
+
+/** 调用 Worker 接口：带上登录凭证，把常见错误换成看得懂的话 */
 async function bgmCall(path, body) {
-  const key = document.getElementById('bgm-key').value.trim();
+  const session = bgmSession(), isLogin = path === '/api/login';
   const resp = await fetch(BGM_API + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(session && !isLogin ? { Authorization: `Bearer ${session.token}` } : {}) },
     body: JSON.stringify(body),
   });
   const data = await resp.json().catch(() => ({}));
   if (resp.ok && !data.error) return data;
-  const known = { 401: 'bgmErrKey', 403: 'bgmErrAllow', 429: 'bgmErrRate' }[resp.status];
-  throw Object.assign(new Error(known ? t(known) : data.error || `HTTP ${resp.status}`), { status: resp.status });
+  if (resp.status === 401 && !isLogin) bgmLogout();   // 凭证过期，或验证器重新绑定过：回到登录框
+  const msg = resp.status === 401 ? t(isLogin ? 'bgmErrCode' : 'bgmErrLogin')
+    : resp.status === 429 && data.retryAt ? t('bgmErrLocked', { time: new Date(data.retryAt).toLocaleString(dateLocale()) })
+    : resp.status === 429 ? t('bgmErrRate')
+    : resp.status === 503 ? t('bgmErrNoOtp')
+    : data.error || `HTTP ${resp.status}`;
+  throw Object.assign(new Error(msg), { status: resp.status });
 }
 
 function bgmGetConfig() {
@@ -11102,6 +11162,13 @@ function bgmRender() {
     : d.lastOkAt === null ? t('bgmNoCheckYet')
     : d.lastCheck ? `${t('bgmLastCheck')}: ${new Date(d.lastCheck).toLocaleString(dateLocale())}` : '';
 
+  // 登录框只在后台要求登录时出现
+  const session = bgmSession();
+  $('bgm-login').style.display = state === 'key' ? 'block' : 'none';
+  $('bgm-session').style.display = session && state !== 'key' ? 'block' : 'none';
+  if (session) $('bgm-session-text').textContent = t('bgmLoggedIn', { date: new Date(session.expiresAt).toLocaleDateString(dateLocale()) });
+  $('bgm-btn-start').disabled = state === 'key';
+
   $('bgm-btn-start').querySelector('span').textContent = t(on ? 'bgmUpdate' : 'bgmStart');
   $('bgm-btn-stop').style.display = $('bgm-btn-trigger').style.display = on ? 'flex' : 'none';
 
@@ -11139,7 +11206,7 @@ async function bgmCheckStatus(address) {
     const d = await bgmCall('/api/status', { wallet });
     if (seq === _bgmSeq) bgmSet(d.registered && d.active ? 'on' : 'off', d);
   } catch (e) {
-    if (seq === _bgmSeq) bgmSet(e.status === 401 ? 'key' : 'unknown');
+    if (seq === _bgmSeq) bgmSet('unknown');   // 401 已由 bgmCall 切到登录框
   }
 }
 
