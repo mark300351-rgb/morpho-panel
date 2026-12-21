@@ -360,9 +360,9 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
     allocators: allocators.map(a => ({ allocator: { address: a.role_address } })),
     sentinels: sentinels.map(s => ({ sentinel: { address: s.role_address } })),
     listingHistory: [{ action: listed.has(vault.address.toLowerCase()) ? 'Added' : 'Removed', timestamp: 0 }],
-    // 新接口会返回类型为 unknown 的条目（旧接口没有），去掉以免页面出现看不懂的提案
-    pendingConfigs: { items: pending.filter(a => a.action_type && a.action_type !== 'unknown')
-      .map(a => ({ validAt: a.executable_at_timestamp, functionName: mmPascal(a.action_type), txHash: a.submitted_transaction_hash })) },
+    // 接口认不出类型的提案（unknown 或没给）：没过期的照样显示为「未知操作」，过期的不留。与 Worker 的 fetchGov 同口径
+    pendingConfigs: { items: pending.filter(a => (a.action_type && a.action_type !== 'unknown') || !(a.executable_at_timestamp < Date.now() / 1000 - 86400))
+      .map(a => ({ validAt: a.executable_at_timestamp, functionName: mmPascal(a.action_type || 'unknown'), txHash: a.submitted_transaction_hash })) },
   });
   if (!listed.has(vault.address.toLowerCase())) out.warnings.push({ type: 'not_whitelisted', level: 'YELLOW' });
   if (total > 0 && n(state.withdrawable_assets) + force < total * 0.005) out.warnings.push({ type: 'low_liquidity', level: 'YELLOW' });

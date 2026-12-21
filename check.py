@@ -1,9 +1,27 @@
 #!/usr/bin/env python3
 """提交前检查 index.html（.githooks/pre-commit 自动运行；也可手动 python3 check.py）。有问题就退出码 1。"""
-import re, sys
+import base64, hashlib, re, sys
 html = open('index.html', encoding='utf-8').read()
 emu = open('read-emulator.js', encoding='utf-8').read().strip()
 bad = []
+
+# 0. 图表库必须是官方发布的原文件（cdnjs 公布的校验值），且页面里的与文件一致。之后的检查都不看这一段
+CHART_SHA512 = 'CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=='
+lib = open('chart.umd.min.js', 'rb').read()
+if base64.b64encode(hashlib.sha512(lib).digest()).decode() != CHART_SHA512:
+    bad.append('chart.umd.min.js 与官方发布的 4.4.1 不一致')
+c, d = html.index('<!-- CHART START -->'), html.index('<!-- CHART END -->')
+if html[c:d].split('<script>', 1)[1].rsplit('</script>', 1)[0].strip() != lib.decode().strip():
+    bad.append('页面里的图表库与 chart.umd.min.js 不一致：运行 build-inline.sh')
+html = html[:c] + html[d:]
+
+# 0b. 代码里出现的网站，要么在 CSP 允许名单里，要么确定只是给人点的链接
+csp = re.search(r'Content-Security-Policy" content="([^"]+)"', html).group(1)
+LINK_ONLY = {'app.morpho.org', 't.me', 'www.w3.org', 'mark300351-rgb.github.io', 'etherscan.io', 'basescan.org', 'arbiscan.io', 'explorer.hyperliquid.xyz', 'monad.explorer.xyz'}
+hosts = set(re.findall(r'https?://([a-zA-Z0-9.-]+)', html.replace(csp, '')))
+bad += [f'网站 {h} 不在 CSP 允许名单里，页面会连不上（只是链接的话加进 check.py 的 LINK_ONLY）' for h in sorted(hosts - set(re.findall(r'https://([\w.-]+)', csp)) - LINK_ONLY)]
+if re.search(r'<script[^>]+src=', html):
+    bad.append('页面加载了外部脚本')
 
 # 1. 页面里的取数代码必须与源文件一致
 a, b = '// ═══ READ-EMULATOR START', '// ═══ READ-EMULATOR END'
