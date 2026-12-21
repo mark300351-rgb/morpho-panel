@@ -11064,6 +11064,13 @@ if (typeof Chart !== 'undefined') {
   Chart.defaults.color = CHART_C().tick;
 }
 
+// 后台监控的常量和请求序号。必须在下面的链接处理之前：从 Telegram 链接打开时，它会立刻查询持仓和后台状态
+const BGM_API = WORKER_BASE;
+
+const BGM_SESSION = 'mm-bgm-session';   // 登录凭证 { token, expiresAt }，只存在这台设备的浏览器里
+const BGM_STALE_MIN = 60;       // 超过这么久没有成功检查算停摆（与 Worker 的 STALE_AFTER_MIN 一致）
+let _bgmSeq = 0;
+
 // Sprint 1.2 — deep-link handler
 // Reads `?wallet=<addr>` and `#alert=<fp>` (or `#vault=<addr>` / `#market=<id>`)
 // from the URL Telegram sent, auto-fills the wallet, triggers the query, and
@@ -11196,11 +11203,6 @@ setTimeout(() => {
 // ────────────────────────────────────────────
 // Background Monitor (Cloudflare Worker)
 // ────────────────────────────────────────────
-const BGM_API = WORKER_BASE;
-
-const BGM_SESSION = 'mm-bgm-session';   // 登录凭证 { token, expiresAt }，只存在这台设备的浏览器里
-const BGM_STALE_MIN = 60;       // 超过这么久没有成功检查算停摆（与 Worker 的 STALE_AFTER_MIN 一致）
-let _bgmSeq = 0;
 
 (function initBgmStatus() {
   setTimeout(() => {
