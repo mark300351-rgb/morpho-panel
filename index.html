@@ -3669,6 +3669,7 @@ input:focus, select:focus, textarea:focus {
             <input type="number" id="pen-threshold" value="0.1" placeholder="0.1" step="0.01" min="0" />
           </div>
         </div>
+        <div style="font-size:11px;color:var(--text-3);line-height:1.6;margin-top:6px" data-i18n="thZeroHint">填 0 表示关闭这一项的提醒</div>
 
         <div class="tg-section">
           <div class="tg-section-title">
@@ -3696,17 +3697,24 @@ input:focus, select:focus, textarea:focus {
               <div id="bgm-status-dot" style="width:8px;height:8px;border-radius:50%;background:var(--text-3)"></div>
               <span id="bgm-status-text" style="font-size:11px;color:var(--text-3)" data-i18n="bgmStatusInactive">未启用</span>
             </div>
-            <span id="bgm-last-check" style="font-size:10px;color:var(--text-3)"></span>
+            <span id="bgm-last-check" style="font-size:11px;color:var(--text-3)"></span>
           </div>
 
           <div style="font-size:11px;color:var(--text-3);margin-bottom:12px;line-height:1.6" data-i18n="bgmDesc">
             即使关闭浏览器、锁屏或关机，后台每 5 分钟自动检查持仓，警报通过上方 Telegram 推送。复用上方配置的钱包地址、Telegram 和流动性/APY 阈值。
           </div>
 
-          <div style="margin-bottom:10px">
-            <label style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px" data-i18n="bgmThHf">💔 健康因子警戒线</label>
-            <input id="bgm-th-hf" type="number" step="0.1" value="1.2" style="width:140px;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);outline:none;margin-top:3px">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <div style="flex:0 1 140px">
+              <label for="bgm-th-hf" style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px" data-i18n="bgmThHf">💔 健康因子警戒线</label>
+              <input id="bgm-th-hf" type="number" step="0.1" min="0" value="1.2" style="width:100%;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);outline:none;margin-top:3px;box-sizing:border-box">
+            </div>
+            <div style="flex:1 1 220px;max-width:360px">
+              <label for="bgm-key" style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px" data-i18n="bgmKey">🔑 管理密钥</label>
+              <input id="bgm-key" type="password" autocomplete="off" spellcheck="false" data-i18n="bgmKeyPh" data-i18n-attr="placeholder" placeholder="启用后台监控需要" onchange="bgmSaveKey()" style="width:100%;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);outline:none;margin-top:3px;box-sizing:border-box">
+            </div>
           </div>
+          <div id="bgm-notes"></div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-success" id="bgm-btn-start" onclick="bgmSubscribe()" style="padding:8px 16px;font-size:12px">
@@ -3721,7 +3729,7 @@ input:focus, select:focus, textarea:focus {
           </div>
 
           <div style="font-size:10px;color:var(--text-3);margin-top:8px;line-height:1.5" data-i18n="bgmNote">
-            ⓘ 凭证仅发送到 Cloudflare Worker 并加密存储，不经过第三方。每个钱包独立监控，多人可同时使用。
+            ⓘ 凭证仅发送到 Cloudflare Worker 并加密存储，不经过第三方。
           </div>
         </div>
       </div>
@@ -3896,7 +3904,7 @@ input:focus, select:focus, textarea:focus {
 // ────────────────────────────────────────────
 // Version
 // ────────────────────────────────────────────
-const APP_VERSION = '3.1.0';  // 2026-12-18 — 罚金上限设置；V2 流动性点开看分通道罚金与提款试算（与 Worker 3.1.0 同号）
+const APP_VERSION = '3.2.0';  // 2026-12-21 — 全栈审计第一期修复（与 Worker 3.2.0 同号）
 // 前后端统一编号、一起升，所以这里就是 APP_VERSION 本身。
 // 顶栏只显示一个版本号；线上后台报的号跟它不一样时，那个号后面加一个 ⚠️，
 // 具体差在哪写在 title 里 —— 不再并排摆两个数字让人猜该看哪个。
@@ -4098,10 +4106,42 @@ const I18N = {
     bgmTitle:'⏰ 后台持续监控', 
     bgmThHf:'健康因子',
     bgmStart:'启动后台监控', bgmStop:'停止后台监控', bgmTrigger:'立即检查一次',
-    bgmNote:'ⓘ 你的 Telegram 凭证仅发送到 Cloudflare Worker 并加密存储在 KV 中，不经过任何第三方。每个钱包地址独立监控，多人可同时使用。',
+    bgmNote:'ⓘ 你的 Telegram 凭证仅发送到 Cloudflare Worker 并加密存储在 KV 中，不经过任何第三方。只有填了管理密钥、并且在后台名单里的钱包才能启用。',
     bgmOkSubscribe:'✅ 后台监控已启动，请查看 Telegram 确认消息', bgmOkUnsubscribe:'⏹ 后台监控已停止',
     bgmOkTrigger:'🔍 检查完成', bgmErrWallet:'请输入有效的钱包地址', bgmErrTg:'请填写 Telegram Bot Token 和 Chat ID',
     bgmLastCheck:'上次检查',
+    // 3.2.0：管理密钥、后台状态、阈值 0、单链失败
+    chipLiq:'流动性',
+    chipOffTpl:'{name} 已关闭',
+    labelOff:'已关闭',
+    labelZero:'已经为零',
+    thZeroHint:'流动性、APY、健康因子填 0 表示关闭这一项「低于阈值」的提醒（流动性或 APY 真的变成零时仍会提醒）。罚金上限填 0 表示有任何罚金都提醒。',
+    chainFailTitle:'有的链没有取到数据',
+    chainFailDesc:'{chains} 的 V2 持仓没有取到，下面的金额可能偏低。稍后再查询一次。',
+    autoRefreshFail:'❌ 自动刷新失败，页面显示的是上一次的数字',
+    bgmKey:'管理密钥',
+    bgmKeyPh:'启用和查看后台监控需要',
+    bgmUpdate:'更新后台设置',
+    bgmStatusStale:'后台检查已中断',
+    bgmStatusKey:'需要管理密钥',
+    bgmStatusUnknown:'后台状态未知',
+    bgmStatusCombined:'选单个钱包查看后台状态',
+    bgmLastOk:'最近一次成功检查：{ago}（后台每 30 分钟记一次）',
+    bgmAgoMin:'{n} 分钟前',
+    bgmAgoHour:'{n} 小时前',
+    bgmNoCheckYet:'还没有完成第一次检查',
+    bgmThDiff:'后台仍在用旧阈值（{list}）。点「更新后台设置」换成页面上的值。',
+    bgmSkipped:'后台跳过了 {n} 个未确认的仓位：它们不在 Morpho 官方名单里，可能是别人转进来的。确实是你的，请加入监控。',
+    bgmFailed:'后台最近一次检查有 {n} 个仓位没有取到数据，其余仓位照常检查。',
+    bgmKindVault:'金库',
+    bgmKindMarket:'借贷市场',
+    bgmAllowBtn:'加入监控',
+    bgmOkAllow:'✅ 已加入监控，5 分钟内开始检查',
+    bgmOkUpdate:'✅ 后台设置已更新，请查看 Telegram 确认消息',
+    bgmErrKey:'管理密钥不对或没填，请在后台监控区填写',
+    bgmErrAllow:'这个钱包不在后台允许的名单里，需要先加进名单',
+    bgmErrRate:'操作太频繁，请过几分钟再试',
+    bgmSendFail:'❌ 有 {n} 组提醒没能发到 Telegram，后台会在下一次检查时重发',
     labelWallet:'钱包地址', labelNetwork:'网络', placeholderWallet:'0x... 输入以太坊钱包地址',
     netAll:'全部网络', 
     btnFetch:'查询持仓', 
@@ -4354,10 +4394,42 @@ const I18N = {
     bgmTitle:'⏰ 後台持續監控', 
     bgmThHf:'健康因子',
     bgmStart:'啟動後台監控', bgmStop:'停止後台監控', bgmTrigger:'立即檢查一次',
-    bgmNote:'ⓘ 你的 Telegram 憑證僅發送到 Cloudflare Worker 並加密存儲，不經過任何第三方。每個錢包地址獨立監控，多人可同時使用。',
+    bgmNote:'ⓘ 你的 Telegram 憑證僅發送到 Cloudflare Worker 並加密存儲，不經過任何第三方。只有填了管理密鑰、並且在後台名單裡的錢包才能啟用。',
     bgmOkSubscribe:'✅ 後台監控已啟動，請查看 Telegram 確認消息', bgmOkUnsubscribe:'⏹ 後台監控已停止',
     bgmOkTrigger:'🔍 檢查完成', bgmErrWallet:'請輸入有效的錢包地址', bgmErrTg:'請填寫 Telegram Bot Token 和 Chat ID',
     bgmLastCheck:'上次檢查',
+    // 3.2.0：管理密钥、后台状态、阈值 0、单链失败
+    chipLiq:'流動性',
+    chipOffTpl:'{name} 已關閉',
+    labelOff:'已關閉',
+    labelZero:'已經為零',
+    thZeroHint:'流動性、APY、健康因子填 0 表示關閉這一項「低於閾值」的提醒（流動性或 APY 真的變成零時仍會提醒）。罰金上限填 0 表示有任何罰金都提醒。',
+    chainFailTitle:'有的鏈沒有取到數據',
+    chainFailDesc:'{chains} 的 V2 持倉沒有取到，下面的金額可能偏低。稍後再查詢一次。',
+    autoRefreshFail:'❌ 自動刷新失敗，頁面顯示的是上一次的數字',
+    bgmKey:'管理密鑰',
+    bgmKeyPh:'啟用和查看後台監控需要',
+    bgmUpdate:'更新後台設定',
+    bgmStatusStale:'後台檢查已中斷',
+    bgmStatusKey:'需要管理密鑰',
+    bgmStatusUnknown:'後台狀態未知',
+    bgmStatusCombined:'選單個錢包查看後台狀態',
+    bgmLastOk:'最近一次成功檢查：{ago}（後台每 30 分鐘記一次）',
+    bgmAgoMin:'{n} 分鐘前',
+    bgmAgoHour:'{n} 小時前',
+    bgmNoCheckYet:'還沒有完成第一次檢查',
+    bgmThDiff:'後台仍在用舊閾值（{list}）。點「更新後台設定」換成頁面上的值。',
+    bgmSkipped:'後台跳過了 {n} 個未確認的倉位：它們不在 Morpho 官方名單裡，可能是別人轉進來的。確實是你的，請加入監控。',
+    bgmFailed:'後台最近一次檢查有 {n} 個倉位沒有取到數據，其餘倉位照常檢查。',
+    bgmKindVault:'金庫',
+    bgmKindMarket:'借貸市場',
+    bgmAllowBtn:'加入監控',
+    bgmOkAllow:'✅ 已加入監控，5 分鐘內開始檢查',
+    bgmOkUpdate:'✅ 後台設定已更新，請查看 Telegram 確認消息',
+    bgmErrKey:'管理密鑰不對或沒填，請在後台監控區填寫',
+    bgmErrAllow:'這個錢包不在後台允許的名單裡，需要先加進名單',
+    bgmErrRate:'操作太頻繁，請過幾分鐘再試',
+    bgmSendFail:'❌ 有 {n} 組提醒沒能發到 Telegram，後台會在下一次檢查時重發',
     labelWallet:'錢包地址', labelNetwork:'網絡', placeholderWallet:'0x... 輸入以太坊錢包地址',
     netAll:'全部網絡', 
     btnFetch:'查詢持倉', 
@@ -4609,10 +4681,42 @@ const I18N = {
     bgmTitle:'⏰ Background Monitoring', 
     bgmThHf:'Health Factor',
     bgmStart:'Start Background Monitor', bgmStop:'Stop Monitor', bgmTrigger:'Check Now',
-    bgmNote:'ⓘ Your Telegram credentials are only sent to the Cloudflare Worker and stored in encrypted KV. No third parties involved. Each wallet is monitored independently.',
+    bgmNote:'ⓘ Your Telegram credentials are only sent to the Cloudflare Worker and stored in encrypted KV. No third parties involved. Only wallets on the allowed list can be monitored, and an admin key is required.',
     bgmOkSubscribe:'✅ Background monitor started. Check Telegram for confirmation.', bgmOkUnsubscribe:'⏹ Background monitor stopped.',
     bgmOkTrigger:'🔍 Check complete', bgmErrWallet:'Please enter a valid wallet address', bgmErrTg:'Please fill in Telegram Bot Token and Chat ID',
     bgmLastCheck:'Last check',
+    // 3.2.0：管理密钥、后台状态、阈值 0、单链失败
+    chipLiq:'Liquidity',
+    chipOffTpl:'{name} off',
+    labelOff:'off',
+    labelZero:'now zero',
+    thZeroHint:'Set liquidity, APY or health factor to 0 to turn off its “below threshold” alert (you are still alerted if liquidity or APY actually reaches zero). A penalty limit of 0 alerts on any penalty.',
+    chainFailTitle:'Some chains did not load',
+    chainFailDesc:'V2 positions on {chains} could not be loaded, so the totals below may be too low. Try again shortly.',
+    autoRefreshFail:'❌ Auto-refresh failed. The page still shows the previous numbers.',
+    bgmKey:'Admin key',
+    bgmKeyPh:'Needed to use background monitoring',
+    bgmUpdate:'Update background settings',
+    bgmStatusStale:'Background checks stopped',
+    bgmStatusKey:'Admin key needed',
+    bgmStatusUnknown:'Background status unknown',
+    bgmStatusCombined:'Pick one wallet to see its status',
+    bgmLastOk:'Last successful check: {ago} (recorded every 30 minutes)',
+    bgmAgoMin:'{n} min ago',
+    bgmAgoHour:'{n} h ago',
+    bgmNoCheckYet:'First check not finished yet',
+    bgmThDiff:'The background monitor still uses the old thresholds ({list}). Click “Update background settings” to apply the values on this page.',
+    bgmSkipped:'{n} unconfirmed position(s) are not monitored. They are not on Morpho’s official list and may have been sent by someone else. If one is yours, add it.',
+    bgmFailed:'{n} position(s) could not be loaded in the latest background check. The others were checked as usual.',
+    bgmKindVault:'Vault',
+    bgmKindMarket:'Market',
+    bgmAllowBtn:'Monitor this',
+    bgmOkAllow:'✅ Added. Checks start within 5 minutes.',
+    bgmOkUpdate:'✅ Background settings updated. Check Telegram for confirmation.',
+    bgmErrKey:'Admin key is missing or wrong. Enter it in the background monitoring section.',
+    bgmErrAllow:'This wallet is not on the background monitor’s allowed list. Add it there first.',
+    bgmErrRate:'Too many requests. Try again in a few minutes.',
+    bgmSendFail:'❌ {n} alert message(s) could not be sent to Telegram. They will be retried at the next check.',
     labelWallet:'Wallet Address', labelNetwork:'Network', placeholderWallet:'0x... Enter wallet address',
     netAll:'All Networks', 
     btnFetch:'Fetch Positions', 
@@ -4747,9 +4851,7 @@ function applyI18nToDom() {
   if (monBtnText) {
     monBtnText.textContent = APP.isMonitoring ? t('btnAutoRefreshStop') : t('btnAutoRefreshStart');
   }
-  // 顶栏状态跟的是后台监控（APP.bgmActive），不是页内刷新定时器
-  const stText = document.getElementById('status-text');
-  if (stText) stText.textContent = t(APP.bgmActive ? 'bgmStatusActive' : 'bgmStatusInactive');
+  bgmRender();   // 顶栏和配置区的后台监控状态
   Object.entries(TAB_I18N).forEach(([id, key]) => {
     const el = document.getElementById(`tab-${id}`);
     if (!el) return;
@@ -4810,7 +4912,8 @@ const APP = {
   isMonitoring: false,
   lastFetch: null,
   liveMode: false,          // 🔴 Live mode: bypass API snapshot via on-chain previewRedeem
-  bgmActive: false,         // background (Worker) monitor registered — drives header status
+  bgm: { state: 'unknown', wallet: '', d: null },   // 后台监控状态，见 bgmRender
+  failedChains: [],         // V2 数据没取到的链名
 };
 
 // ────────────────────────────────────────────
@@ -4900,9 +5003,6 @@ async function fetchV2VaultAllocations(vaultAddress, chainId) {
   }
 }
 
-// Supported Morpho V2 chains: Ethereum(1), Base(8453), Arbitrum One(42161), Monad(143)
-const MORPHO_V2_CHAINS = [1, 8453, 42161, 143];
-
 // Helper: safely parse a shares value (string or number) to BigInt without crashing on floats
 function parseSharesToBigInt(shares) {
   if (shares === null || shares === undefined) return 0n;
@@ -4915,19 +5015,18 @@ function parseSharesToBigInt(shares) {
   }
 }
 
-// Helper: fetch V2 positions for all chains in parallel, ignore NOT_FOUND errors,
-// then fetch market allocations for each active vault separately.
+// 先查这个钱包在哪些链上有 V2 持仓（不写死链名单），再按链取详情和市场分配。
+// 某条链失败不影响其他链；失败的链名放在返回数组的 failedChains 里，由页面提示。
 async function fetchV2Positions(address) {
-  // Step 1: fetch positions across all chains
+  const chainIds = [...new Set((await mmV2Rows(address)).map(p => p.chain_id))];
   const results = await Promise.allSettled(
-    MORPHO_V2_CHAINS.map(chainId => gql(VAULT_V2_CHAIN_QUERY, { address, chainId }))
+    chainIds.map(chainId => gql(VAULT_V2_CHAIN_QUERY, { address, chainId }))
   );
+  const failedChains = await Promise.all(chainIds.filter((_, i) => results[i].status === 'rejected')
+    .map(cid => mmChain(cid).then(c => c.network, () => String(cid))));
   const rawPositions = results.flatMap((r, i) => {
     if (r.status === 'rejected') {
-      const msg = r.reason?.message || '';
-      if (!msg.includes('NOT_FOUND') && !msg.includes('No results')) {
-        console.warn(`V2 chain ${MORPHO_V2_CHAINS[i]} error:`, msg);
-      }
+      console.warn(`V2 chain ${chainIds[i]} error:`, r.reason?.message);
       return [];
     }
     const positions = r.value?.userByAddress?.vaultV2Positions || [];
@@ -4935,7 +5034,7 @@ async function fetchV2Positions(address) {
       ...p,
       shares: p.shares ?? '0',
       // tag with chain id for allocation fetch
-      _chainId: MORPHO_V2_CHAINS[i],
+      _chainId: chainIds[i],
       vault: p.vault ? { ...p.vault, allocations: [] } : p.vault,
     }));
   });
@@ -4953,7 +5052,15 @@ async function fetchV2Positions(address) {
     });
   }
 
+  rawPositions.failedChains = failedChains;
   return rawPositions;
+}
+
+/** 某条链的 V2 数据没取到时的提示。金额会偏低，必须让人看见 */
+function chainFailHtml(chains) {
+  const names = [...new Set(chains || [])];
+  if (!names.length) return '';
+  return `<div class="expo-warn"><b>${escHtml(t('chainFailTitle'))}</b>${escHtml(t('chainFailDesc', { chains: names.join(' · ') }))}</div>`;
 }
 
 const VAULTS_QUERY = `query GetVaults`;
@@ -5279,7 +5386,7 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
     full(() => mmMemo(`v2wo:${id}`, MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/withdrawal-options`)).data)),
     full(() => mmMemo(`v2se:${id}`, 10 * MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/sentinels`)).data || [])),
     full(() => mmMemo(`v2ao:${id}`, 10 * MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/allocators`)).data || [])),
-    full(() => mmMemo(`v2pg:${id}`, 5 * MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/pending-governance-actions?limit=20`)).data || [])),
+    full(() => mmPages(`/v0/vaults-v2/${id}/pending-governance-actions?limit=100`, 5 * MM_MIN)),
     full(() => mmListed('vaults-v2', cid)),
   ]);
   const apy = nativeApy == null ? null : nativeApy + mmRewardSum(rewards);
@@ -5312,14 +5419,6 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
     liquidityUsd: mmUsd(Math.max(0, n(state.withdrawable_assets) - idle), px) ?? 0,
     idleAssetsUsd: mmUsd(idle, px) ?? 0,
     forceDeallocatableLiquidityUsd: mmUsd(force, px) ?? 0,
-    // 提款按罚金从低到高取用：直接可提（含闲置）→ 各通道强制取回（收该通道罚金率）。与 Worker 的 withdrawTiers 同口径
-    withdrawTiers: [
-      { kind: 'direct', adapter: null, usd: mmUsd(n(state.withdrawable_assets), px) ?? 0, rate: 0 },
-      ...(wopt?.adapter_penalties || []).map(a => ({
-        kind: a.adapter_kind || 'adapter', adapter: (a.adapter_address || '').toLowerCase(),
-        usd: mmUsd(n(a.force_deallocatable_assets), px) ?? 0, rate: mmUnits(a.penalty_rate_wad || '0', 18),
-      })),
-    ].sort((a, b) => a.rate - b.rate),
     sharePrice: state.share_price_ray ? mmUnits(state.share_price_ray, 27) : null,
     allocators: allocators.map(a => ({ allocator: { address: a.role_address } })),
     sentinels: sentinels.map(s => ({ sentinel: { address: s.role_address } })),
@@ -6481,13 +6580,13 @@ function showDonutTooltip(evt, dataId) {
     data.items.forEach(function(it) {
       const utilColor = it.util > 95 ? 'var(--red)' : it.util > 90 ? 'var(--orange)' : it.util > 85 ? 'var(--yellow)' : 'var(--green)';
       const subHtml = it.sub
-        ? '<span class="dt-sub"><span>' + it.sub + '</span>' +
+        ? '<span class="dt-sub"><span>' + escHtml(it.sub) + '</span>' +
           (it.util !== undefined ? '<span class="dt-util" style="background:' + utilColor + '22;color:' + utilColor + '">' + it.util + '%</span>' : '') +
           '</span>'
         : '';
       html += '<div class="dt-item">' +
         '<div class="dt-dot" style="background:' + it.color + '"></div>' +
-        '<span class="dt-name">' + it.name + '</span>' +
+        '<span class="dt-name">' + escHtml(it.name) + '</span>' +
         '<span class="dt-val">' + it.usd + ' <span style="opacity:.55">' + it.pct + '%</span></span>' +
         subHtml +
         '</div>';
@@ -6529,10 +6628,20 @@ function hideDonutTooltip() {
 
 // ─── 罚金上限与流动性明细弹窗 ───────────────────────────────────────
 /** 当前罚金上限（%）。可以设成 0（有任何罚金都提醒），所以不能用 || 回落默认值 */
-function penaltyLimit() {
-  const n = parseFloat(document.getElementById('pen-threshold')?.value);
-  return isNaN(n) || n < 0 ? 0.1 : n;
+function penaltyLimit() { return readThreshold('pen-threshold', 0.1); }
+
+/** 读阈值输入框：空、非数字、负数才用默认值。0 是有效值 = 关闭这一项「低于阈值」提醒（与 Worker 同口径） */
+function readThreshold(id, def) {
+  const n = parseFloat(document.getElementById(id)?.value);
+  return Number.isFinite(n) && n >= 0 ? n : def;
 }
+const liqLimit = () => readThreshold('liq-threshold', 200000);
+const apyLimit = () => readThreshold('apy-threshold', 5);
+const hfLimit  = () => readThreshold('bgm-th-hf', 1.2);
+
+/** 流动性、APY 是否该报警：归零一定报，其余看是否低于阈值；null = 接口没给，不报（与 Worker 同口径） */
+const isLow = (v, limit) => v != null && (v <= 0 || v < limit);
+const hfLow = hf => hf != null && parseFloat(hf) < hfLimit();
 
 /** 按罚金从低到高依次取用，算提出 amountUsd 要付多少罚金（与 Worker penaltyCost 同一算法） */
 function liqPenaltyCost(tiers, amountUsd) {
@@ -6668,8 +6777,8 @@ function renderStars(stars, starClass) {
 // Alert Checking
 // ────────────────────────────────────────────
 function checkAlerts(positions) {
-  const liqThreshold = parseFloat(document.getElementById('liq-threshold').value) || 200000;
-  const apyThreshold = parseFloat(document.getElementById('apy-threshold').value) || 5;
+  const liqThreshold = liqLimit();
+  const apyThreshold = apyLimit();
   const newAlerts = [];
 
   positions.forEach(pos => {
@@ -6677,6 +6786,7 @@ function checkAlerts(positions) {
     const name = vault.name || vault.symbol || t('unknownVault');
     const liquidity = getV1TotalLiquidity(vault);
     const apy = (vault.state?.netApy || 0) * 100;
+    const apyKnown = vault.state?.netApy != null;
     const score = calcRiskScore(vault);
     const risk = getRiskLevel(score);
 
@@ -6697,14 +6807,14 @@ function checkAlerts(positions) {
       });
     };
 
-    if (liquidity < liqThreshold && liquidity > 0) {
+    if (isLow(liquidity, liqThreshold)) {
       emit('critical', '!', t('alertLiqTitle'),
-        `${name}: ${t('labelAvailLiq')} ${fmtUSD(liquidity)}, ${t('labelLow')} < ${fmtUSD(liqThreshold)}`,
+        `${name}: ${t('labelAvailLiq')} ${fmtUSD(liquidity)}, ${liquidity > 0 ? `${t('labelLow')} < ${fmtUSD(liqThreshold)}` : t('labelZero')}`,
         'liquidity', liquidity);
     }
-    if (apy < apyThreshold && apy > 0) {
+    if (apyKnown && isLow(apy, apyThreshold)) {
       emit('warning', '↓', t('alertApyTitle'),
-        `${name}: APY ${apy.toFixed(2)}%, ${t('labelLow')} < ${apyThreshold}%`,
+        `${name}: APY ${apy.toFixed(2)}%, ${apy > 0 ? `${t('labelLow')} < ${apyThreshold}%` : t('labelZero')}`,
         'apy', apy);
     }
     if (score >= 72) {
@@ -6818,8 +6928,8 @@ async function sendManualAlert() {
     const v2TotalLiq = v2Positions.reduce((s, p) => s + getV2TotalLiquidity(p.vault || {}), 0);
     const totalLiq = v1TotalLiq + v2TotalLiq;
 
-    const liqThreshold = parseFloat(document.getElementById('liq-threshold').value) || 200000;
-    const apyThreshold = parseFloat(document.getElementById('apy-threshold').value) || 5;
+    const liqThreshold = liqLimit();
+    const apyThreshold = apyLimit();
 
     let msg = `🔷 <b>Morpho 持仓摘要</b>\n\n`;
     msg += `💼 钱包：<code>${shortWallet}</code>\n`;
@@ -6838,8 +6948,8 @@ async function sendManualAlert() {
         const risk = getRiskLevel(score);
         const apy = ((v.state?.netApy || 0) * 100).toFixed(2);
         const liq = fmtUSD(getV1TotalLiquidity(v));
-        const liqAlert = getV1TotalLiquidity(v) < liqThreshold ? ' ⚠️' : '';
-        const apyAlert = parseFloat(apy) < apyThreshold ? ' ⚠️' : '';
+        const liqAlert = isLow(getV1TotalLiquidity(v), liqThreshold) ? ' ⚠️' : '';
+        const apyAlert = isLow(parseFloat(apy), apyThreshold) ? ' ⚠️' : '';
         msg += `🏦 <b>${escHtml(v.name || v.symbol)}</b>\n`;
         msg += `   持仓：${fmtUSD(pos.state?.assetsUsd || 0)} | APY：${apy}%${apyAlert}\n`;
         msg += `   流动性：${liq}${liqAlert} | 风险：${risk.grade} ${risk.label}\n\n`;
@@ -6855,8 +6965,8 @@ async function sendManualAlert() {
         const risk = getRiskLevel(score);
         const apy = ((v.avgNetApy || v.netApy || 0) * 100).toFixed(2);
         const liq = fmtUSD(getV2TotalLiquidity(v));
-        const liqAlert = getV2TotalLiquidity(v) < liqThreshold ? ' ⚠️' : '';
-        const apyAlert = parseFloat(apy) < apyThreshold ? ' ⚠️' : '';
+        const liqAlert = isLow(getV2TotalLiquidity(v), liqThreshold) ? ' ⚠️' : '';
+        const apyAlert = isLow(parseFloat(apy), apyThreshold) ? ' ⚠️' : '';
         const chainName = v.chain?.network || v.chain?.id || '';
         msg += `🏦 <b>${escHtml(v.name || v.symbol || 'V2 Vault')}${chainName ? ` (${escHtml(chainName)})` : ''}</b>\n`;
         msg += `   持仓：${fmtUSD(pos.assetsUsd || 0)} | APY：${apy}%${apyAlert}\n`;
@@ -6868,10 +6978,10 @@ async function sendManualAlert() {
       msg += `━━━━━━━━━━━━━━━━\n`;
       msg += `🏦 <b>直接市场持仓</b>\n\n`;
       marketPositions.forEach(mp => {
-        const loan = mp.market?.loanAsset?.symbol || '?';
-        const collateral = mp.market?.collateralAsset?.symbol || '--';
-        const hf = mp.healthFactor ? parseFloat(mp.healthFactor).toFixed(3) : null;
-        const hfAlert = hf && parseFloat(hf) < 1.2 ? ' 🚨' : '';
+        const loan = escHtml(mp.market?.loanAsset?.symbol || '?');
+        const collateral = escHtml(mp.market?.collateralAsset?.symbol || '--');
+        const hf = mp.healthFactor != null ? parseFloat(mp.healthFactor).toFixed(3) : null;
+        const hfAlert = hfLow(mp.healthFactor) ? ' 🚨' : '';
         msg += `📊 <b>${loan}/${collateral}</b>\n`;
         if (mp.supplyAssetsUsd > 0) msg += `   供应：${fmtUSD(mp.supplyAssetsUsd)} @ ${((mp.market?.state?.supplyApy || 0) * 100).toFixed(2)}% APY\n`;
         if (mp.borrowAssetsUsd > 0) msg += `   借款：${fmtUSD(mp.borrowAssetsUsd)} @ ${((mp.market?.state?.borrowApy || 0) * 100).toFixed(2)}% APR\n`;
@@ -6970,13 +7080,14 @@ function wsLoad() {
     if (/^0x[0-9a-fA-F]{40}$/.test(legacy) && !wsFind(legacy)) {
       // 阈值也从老键搬过来，否则迁移后第一个钱包的阈值会被重置成默认值
       let th = wsDefaultThresholds();
+      const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : d; };   // 0 是有效值
       try {
         const s = JSON.parse(localStorage.getItem('morpho_monitor_settings') || '{}');
         th = {
-          liquidity:    parseFloat(s.liqThreshold) || th.liquidity,
-          apy:          parseFloat(s.apyThreshold) || th.apy,
-          healthFactor: parseFloat(s.bgmThHf)      || th.healthFactor,
-          penalty:      parseFloat(s.penThreshold) || th.penalty,
+          liquidity:    num(s.liqThreshold, th.liquidity),
+          apy:          num(s.apyThreshold, th.apy),
+          healthFactor: num(s.bgmThHf,      th.healthFactor),
+          penalty:      num(s.penThreshold, th.penalty),
         };
       } catch {}
       WSTORE.wallets.push({
@@ -7242,6 +7353,7 @@ async function fetchCombined() {
   const mine = ++_cmbSeq;
   APP.wallet = '';                 // 合计态没有单一地址；自动刷新定时器也靠这个判断
   combinedApplyGuards(true);
+  bgmCheckStatus('');
 
   box.innerHTML = `<div class="loader-wrap"><div class="spinner"></div>
     <div>${escHtml(t('cmbLoading', { n: wallets.length }))}</div></div>`;
@@ -7319,7 +7431,7 @@ function renderCombined(ok, failed) {
       <div class="expo-warn__list">${failed.map(w => escHtml(w.label)).join(' · ')}</div>
     </div>` : '';
 
-  document.getElementById('positions-container').innerHTML = warn + `
+  document.getElementById('positions-container').innerHTML = warn + chainFailHtml(ok.flatMap(({ d }) => d.failedChains)) + `
     <div class="expo-head">
       <div class="expo-head__item">
         <span class="label">${escHtml(t('cmbGrandTotal'))}</span>
@@ -7417,11 +7529,10 @@ function applyWalletThresholds(w) {
 function captureWalletThresholds() {
   const w = wsCurrent();
   if (!w) return;
-  const num = (id, d) => parseFloat(document.getElementById(id)?.value) || d;
   w.thresholds = {
-    liquidity:    num('liq-threshold', 200000),
-    apy:          num('apy-threshold', 5),
-    healthFactor: num('bgm-th-hf',     1.2),
+    liquidity:    liqLimit(),
+    apy:          apyLimit(),
+    healthFactor: hfLimit(),
     penalty:      penaltyLimit(),
   };
   wsSave();
@@ -7525,6 +7636,7 @@ function renderWalletManager() {
       </label>
       <span class="wmgr__addr">${WSTORE.wallets.length} / ${WSTORE.maxWallets}</span>
     </div>
+    <div class="wmgr__hint">${escHtml(t('thZeroHint'))}</div>
     <div class="wmgr__hint">${escHtml(t('walletAggHint'))}</div>
     <div class="wmgr__hint">${escHtml(t('walletWatchHint'))}</div>`;
 }
@@ -7584,7 +7696,7 @@ function wmgrRemove(addr) {
 }
 
 // ── 取数并发守卫 ──────────────────────────────────────────
-// APP.positions 这组数组有**两个**写入方：fetchPositions() 和自动刷新定时器，
+// APP.positions 这组数组由 fetchPositions()（手动查询和自动刷新都走它）和 fetchCombined() 写入，
 // 两者都在 await 之后才写。谁先发起不代表谁先返回 —— 后发的先回、先发的后回，
 // 就会用旧数据覆盖新数据：改了地址再查、或开着自动刷新时点「查询持仓」，
 // 结果是页面显示的地址是 B、数字是 A，而且不报错。
@@ -7597,10 +7709,15 @@ const isStaleFetch  = (seq) => seq !== _fetchSeq;
 
 // opts.address —— 显式指定要查的地址（深链用）。不传就读输入框，
 //   所有 onclick 调用方不受影响。
+// opts.silent === true —— 自动刷新用：不显示加载圈、不藏标签页，失败时保留屏幕上的旧数字。
 // opts.persist === false —— 只查不写入设置（深链的临时查询用）。
 //   否则从 Telegram 点一个别的钱包的告警进来，saveSettings() 会把那个地址
 //   永久写进 morpho_monitor_settings，悄悄替换掉你自己存的地址。
+let _loudFetchSeq = 0;   // 正在进行的手动查询；自动刷新遇到它就让路，否则会把手动查询的结果挤掉
+
 async function fetchPositions(opts = {}) {
+  const silent = !!opts.silent;
+  if (silent && _loudFetchSeq && !isStaleFetch(_loudFetchSeq)) return;
   const input = document.getElementById('wallet-input');
   // 合计态下所有「查询 / 刷新」都走合计路径。显式传址（临时查一次）例外 ——
   // 那是用户主动指定了单个地址，此时退出合计作用域，不然切换器会一直
@@ -7618,9 +7735,10 @@ async function fetchPositions(opts = {}) {
     return;
   }
   // 显式传址时同步到输入框，让界面显示的和实际查的是同一个
-  if (opts.address && input) input.value = wallet;
+  if (opts.address && input && !silent) input.value = wallet;
 
   const seq = nextFetchSeq();
+  if (!silent) _loudFetchSeq = seq;
   const nextWallet = wallet.toLowerCase();
 
   // 换地址时把上一个地址的告警历史清掉。原来从不清空，两个地址持有同一个金库
@@ -7632,17 +7750,22 @@ async function fetchPositions(opts = {}) {
     updateAlertBadge();
   }
 
+  const walletChanged = APP.wallet !== nextWallet;
   APP.wallet = nextWallet;
   if (opts.persist !== false) saveSettings();
+  bgmCheckStatus(nextWallet);
 
-  document.getElementById('positions-container').innerHTML = `
+  if (!silent) document.getElementById('positions-container').innerHTML = `
     <div class="loader-wrap">
       <div class="spinner"></div>
       <div>${t('fetchLoading')}</div>
     </div>`;
 
-  document.getElementById('main-tabs').style.display = 'none';
-  document.getElementById('stats-grid').style.display = 'none';
+  const hideTabs = () => {
+    document.getElementById('main-tabs').style.display = 'none';
+    document.getElementById('stats-grid').style.display = 'none';
+  };
+  if (!silent) hideTabs();
 
   try {
     const [posData, marketPosData, allV2Raw, vaultData] = await Promise.all([
@@ -7669,7 +7792,8 @@ async function fetchPositions(opts = {}) {
     const allMarketPositions = (marketPosData?.marketPositions?.items || [])
       .map(p => ({ ...p, ...(p.state || {}) }));
     let marketPositions = allMarketPositions.filter(
-      p => BigInt(p.supplyShares || '0') > 0n || BigInt(p.borrowShares || '0') > 0n
+      p => (BigInt(p.supplyShares || '0') > 0n || BigInt(p.borrowShares || '0') > 0n) &&
+           ((p.supplyAssetsUsd || 0) >= 1 || (p.borrowAssetsUsd || 0) >= 1)   // 不到 $1 的零碎仓位不显示，与 Worker 一致
     );
 
     // Filter by network if needed
@@ -7721,8 +7845,10 @@ async function fetchPositions(opts = {}) {
       wsSave();
       renderWalletSwitch();
     }
-    // Reset P&L cache on new wallet query
-    PNL_STATE.txV1 = []; PNL_STATE.txV2 = []; PNL_STATE.range = 'ALL'; PNL_STATE.page = 1;
+    APP.failedChains = allV2Raw.failedChains || [];
+    // 交易流水要重取：持仓变了而流水没变，新存入的钱会被算成收益。换了钱包才重置所选区间
+    PNL_STATE.txWallet = null;
+    if (walletChanged) { PNL_STATE.range = 'ALL'; PNL_STATE.page = 1; }
 
     // 🔴 Live mode: override API snapshot with on-chain previewRedeem before rendering
     if (APP.liveMode) {
@@ -7735,7 +7861,8 @@ async function fetchPositions(opts = {}) {
     const hasAny = activeCount > 0 || historyCount > 0;
 
     if (!hasAny) {
-      document.getElementById('positions-container').innerHTML = `
+      hideTabs();
+      document.getElementById('positions-container').innerHTML = chainFailHtml(APP.failedChains) + `
         <div class="empty-state">
           
           <div class="empty-title">${t('noMorphoPositions')}</div>
@@ -7747,9 +7874,10 @@ async function fetchPositions(opts = {}) {
       if (activeCount > 0) {
         renderRecommendations([...positions, ...v2Positions.map(p => ({vault: p.vault, state: p}))], APP.recommendations);
         checkAlerts(positions);
-        // Initialize yield curve with default period
-        setTimeout(() => renderYieldChart(), 100);
       }
+      if (!silent) setTimeout(() => renderYieldChart(), 100);
+      // 正停在收益页时要重画，否则页面显示的还是上一个钱包的收益
+      if (document.getElementById('tab-content-pnl')?.classList.contains('active')) renderPnlTab({ silent });
       document.getElementById('stats-grid').style.display = 'grid';
       document.getElementById('main-tabs').style.display = 'flex';
       document.getElementById('monitor-btn').disabled = false;
@@ -7759,9 +7887,11 @@ async function fetchPositions(opts = {}) {
       ? t('toastActivePos', { n: activeCount, v1: positions.length,
                               v2: v2Positions.length, mk: marketPositions.length })
       : t('toastNoActivePos', { n: historyCount });
-    showToast('success', msg);
+    if (!silent) showToast('success', msg);
   } catch (err) {
     console.error(err);
+    if (isStaleFetch(seq)) return;   // 已经有更新的一次查询，别用旧错误盖掉它
+    if (silent) { showToast('error', t('autoRefreshFail')); return; }
     // A bare `err instanceof TypeError` used to land here and get reported as
     // a CORS failure. That masked real render bugs: a "Cannot set properties
     // of null" TypeError from a missing DOM container looked identical to a
@@ -7781,12 +7911,14 @@ async function fetchPositions(opts = {}) {
         </div>`;
     }
     showToast('error', isNet ? t('toastNetBlocked') : '❌ ' + err.message);
+  } finally {
+    if (_loudFetchSeq === seq) _loudFetchSeq = 0;
   }
 }
 
 function renderPositions(positions, marketPositions = [], withdrawnPositions = [], v2Positions = [], v2WithdrawnPositions = []) {
-  const liqThreshold = parseFloat(document.getElementById('liq-threshold').value) || 200000;
-  const apyThreshold = parseFloat(document.getElementById('apy-threshold').value) || 5;
+  const liqThreshold = liqLimit();
+  const apyThreshold = apyLimit();
 
   // Sort V1 positions: highest risk score first
   positions = [...positions].sort((a, b) => calcRiskScore(b.vault) - calcRiskScore(a.vault));
@@ -7815,8 +7947,9 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
       </div>
       ${marketPositions.map(mp => {
         const market = mp.market;
-        const loan = market?.loanAsset?.symbol || '?';
-        const collateral = market?.collateralAsset?.symbol || '--';
+        const loanSym = market?.loanAsset?.symbol || '?';
+        const loan = escHtml(loanSym);
+        const collateral = escHtml(market?.collateralAsset?.symbol || '--');
         const network = market?.chain?.network || 'unknown';
         const supplyUsd = mp.supplyAssetsUsd || 0;
         const borrowUsd = mp.borrowAssetsUsd || 0;
@@ -7826,13 +7959,14 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
         const util = ((market?.state?.utilization || 0) * 100).toFixed(1);
         const utilColor = parseFloat(util) > 95 ? 'var(--red)' : parseFloat(util) > 90 ? 'var(--orange)' : parseFloat(util) > 85 ? 'var(--yellow)' : 'var(--green)';
         const lltv = market?.lltv ? (parseFloat(market.lltv) > 1 ? (parseFloat(market.lltv)/1e18*100).toFixed(0) : (parseFloat(market.lltv)*100).toFixed(0)) : '?';
-        const hf = mp.healthFactor ? parseFloat(mp.healthFactor).toFixed(3) : null;
-        const hfColor = hf ? (parseFloat(hf) < 1.05 ? 'var(--red)' : parseFloat(hf) < 1.2 ? 'var(--orange)' : 'var(--green)') : 'var(--text-3)';
+        const hf = mp.healthFactor != null ? parseFloat(mp.healthFactor).toFixed(3) : null;
+        const hfWarn = hfLow(mp.healthFactor);
+        const hfColor = hf ? (parseFloat(hf) < 1.05 ? 'var(--red)' : hfWarn ? 'var(--orange)' : 'var(--green)') : 'var(--text-3)';
         const warnings = market?.warnings || [];
-        return `<div class="vault-card" id="market-${(market?.marketId || '').toLowerCase()}">
+        return `<div class="vault-card ${hfWarn ? 'has-alert' : ''}" id="market-${(market?.marketId || '').toLowerCase()}">
           <div class="vault-card-header">
             <div class="vault-info">
-              <div class="vault-icon" style="background:${assetColor(loan, 0)}">${loan.charAt(0)}</div>
+              <div class="vault-icon" style="background:${assetColor(loanSym, 0)}">${escHtml(loanSym.charAt(0))}</div>
               <div>
                 <div class="vault-name">${loan} / ${collateral} Market</div>
                 <div class="vault-meta">
@@ -7852,7 +7986,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
             ${supplyUsd > 0 ? `<div class="metric"><div class="metric-label">${t('labelSupplyApy')}</div><div class="metric-value good">${supplyApy.toFixed(2)}%</div></div>` : ''}
             ${borrowUsd > 0 ? `<div class="metric"><div class="metric-label">${t('labelBorrowApr')}</div><div class="metric-value" style="color:var(--red)">${borrowApy.toFixed(2)}%</div></div>` : ''}
             ${collateralUsd > 0 ? `<div class="metric"><div class="metric-label">${t('labelCollateral')}</div><div class="metric-value">${fmtUSD(collateralUsd)}</div><div style="font-size:11px;color:var(--text-3)">${collateral}</div></div>` : ''}
-            ${hf ? `<div class="metric"><div class="metric-label">${t('labelHealthFactor')}</div><div class="metric-value" style="color:${hfColor}">${hf}</div><div style="font-size:11px;color:var(--text-3)">${parseFloat(hf) < 1.2 ? t('labelCaution') : t('labelHealthy')}</div></div>` : ''}
+            ${hf ? `<div class="metric"><div class="metric-label">${t('labelHealthFactor')}</div><div class="metric-value" style="color:${hfColor}">${hf}</div><div style="font-size:11px;color:var(--text-3)">${hfWarn ? t('labelCaution') : t('labelHealthy')}</div></div>` : ''}
             <div class="metric"><div class="metric-label">${t('labelMarketUtil')}</div><div class="metric-value" style="color:${utilColor}">${util}%</div></div>
           </div>
         </div>`;
@@ -7882,10 +8016,10 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
         const pnlUsd = pos.pnlUsd || 0;
         const roe = (pos.roe || 0) * 100;
         const warnings = vault.warnings || [];
-        const liqThreshold = parseFloat(document.getElementById('liq-threshold').value) || 200000;
-        const apyThreshold = parseFloat(document.getElementById('apy-threshold').value) || 5;
-        const hasLiqAlert = liqUsd < liqThreshold && liqUsd > 0;
-        const hasApyAlert = apy < apyThreshold && apy > 0;
+        const liqThreshold = liqLimit();
+        const apyThreshold = apyLimit();
+        const hasLiqAlert = isLow(liqUsd, liqThreshold);
+        const hasApyAlert = vault.netApy != null && isLow(apy, apyThreshold);
         const hasPenAlert = penaltyBreached(vault, positionUsd);
         const hasAlert = hasLiqAlert || hasApyAlert || hasPenAlert || warnings.some(w=>w.level==='RED');
         const bgColor = assetColor(assetSymbol, idx);
@@ -7921,10 +8055,10 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
         const buildAllocRow = (dotBg, name, usd, pct, sub, loanAsset, lltv, util, utilColor, nameStyle='', pctStyle='') =>
           `<div class="alloc-item">
             <div class="alloc-dot" style="background:${dotBg}"></div>
-            <span class="alloc-name"${nameStyle}>${name}</span>
+            <span class="alloc-name"${nameStyle}>${escHtml(name)}</span>
             <span class="alloc-pct"${pctStyle}>${fmtUSD(usd)} <span style="opacity:.55">${pct}%</span></span>
             <span class="alloc-meta">
-              ${sub ? `<span class="alloc-collateral">${sub}</span>` : ''}
+              ${sub ? `<span class="alloc-collateral">${escHtml(sub)}</span>` : ''}
               ${util !== null ? `<span class="util-pill" style="background:${utilColor}22;color:${utilColor}">${util}%</span>` : ''}
             </span>
           </div>`;
@@ -7970,14 +8104,14 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
           <div class="vault-card-header">
             <div class="vault-info">
               <div class="vault-icon" style="background:${bgColor};overflow:hidden;padding:0">
-                ${imgSrc ? `<img src="${imgSrc}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.parentNode.textContent='${assetSymbol.charAt(0)}'">` : assetSymbol.charAt(0)}
+                ${vaultIconHtml(imgSrc, assetSymbol)}
               </div>
               <div>
                 <div class="vault-name">${escHtml(name)}
                   <span style="font-size:10px;padding:1px 5px;background:oklch(var(--L-solid) .12 var(--h-accent)/.13);color:var(--purple);border-radius:3px;margin-left:4px;font-weight:400">V2</span>
                 </div>
                 <div class="vault-meta">
-                  <span class="badge badge-gray">${assetSymbol}</span>
+                  <span class="badge badge-gray">${escHtml(assetSymbol)}</span>
                   <span class="badge badge-blue">${networkLabel(network)}</span>
                   ${warnings.some(w=>w.level==='RED') ? `<span class="badge badge-red">${t('labelHighRisk')}</span>` : warnings.some(w=>w.level==='YELLOW') ? `<span class="badge" style="background:var(--yellow-glow, oklch(var(--L-solid) .15 var(--h-warning)/.13));color:var(--yellow)">${t('labelCaution')}</span>` : ''}
                   ${hasAlert ? `<span class="badge badge-red">⚠️ ${t('labelAlert')}</span>` : ''}
@@ -8075,8 +8209,8 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
     const score = calcRiskScore(vault);
     const risk = getRiskLevel(score);
 
-    const hasLiqAlert = liquidity < liqThreshold && liquidity > 0;
-    const hasApyAlert = apy < apyThreshold && apy > 0;
+    const hasLiqAlert = isLow(liquidity, liqThreshold);
+    const hasApyAlert = vault.state?.netApy != null && isLow(apy, apyThreshold);
     const hasAlert = hasLiqAlert || hasApyAlert || score >= 72;
 
     const bgColor = assetColor(assetSymbol, idx);
@@ -8119,10 +8253,10 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
       const utilColor = parseFloat(util) > 95 ? 'var(--red)' : parseFloat(util) > 90 ? 'var(--orange)' : parseFloat(util) > 85 ? 'var(--yellow)' : 'var(--green)';
       return `<div class="alloc-item">
         <div class="alloc-dot" style="background:${ALLOC_COLORS[i % ALLOC_COLORS.length]}"></div>
-        <span class="alloc-name">${collateral}</span>
+        <span class="alloc-name">${escHtml(collateral)}</span>
         <span class="alloc-pct">${fmtUSD(usd)} <span style="opacity:.55">${pct}%</span></span>
         <span class="alloc-meta">
-          <span class="alloc-collateral">${loanAsset} LLTV:${lltv}%</span>
+          <span class="alloc-collateral">${escHtml(loanAsset)} LLTV:${lltv}%</span>
           <span class="util-pill" style="background:${utilColor}22;color:${utilColor}">${util}%</span>
         </span>
       </div>`;
@@ -8136,12 +8270,12 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
 
     // Warnings
     const warningHTML = warnings.length > 0 ? `<div class="vault-warnings">
-      ${warnings.map(w => `<div class="warning-item ${w.level.toLowerCase()}">⚠️ ${formatWarningType(w.type)}</div>`).join('')}
+      ${warnings.map(w => `<div class="warning-item ${w.level.toLowerCase()}">⚠️ ${escHtml(formatWarningType(w.type))}</div>`).join('')}
     </div>` : '';
 
     // Rewards - now in state.allRewards
     const rewards = vault.state?.allRewards || [];
-    const rewardStr = rewards.map(r => `+${(parseFloat(r.supplyApr || 0) * 100).toFixed(2)}% ${r.asset?.symbol}`).join(' ');
+    const rewardStr = rewards.map(r => `+${(parseFloat(r.supplyApr || 0) * 100).toFixed(2)}% ${escHtml(r.asset?.symbol)}`).join(' ');
 
     return `<div class="vault-card ${hasAlert ? 'has-alert' : ''}" id="vault-${(vault.address || '').toLowerCase()}">
       <div class="vault-card-header">
@@ -8305,14 +8439,14 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
       <div class="vault-card-header">
         <div class="vault-info">
           <div class="vault-icon" style="background:${bgColor};overflow:hidden;padding:0">
-            ${imgSrc ? `<img src="${imgSrc}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.parentNode.textContent='${assetSymbol.charAt(0)}'">` : assetSymbol.charAt(0)}
+            ${vaultIconHtml(imgSrc, assetSymbol)}
           </div>
           <div>
             <div class="vault-name" style="color:var(--text-3)">${escHtml(vault.name)}
               <span style="font-size:10px;padding:1px 5px;background:oklch(var(--L-solid) .12 var(--h-accent)/.13);color:var(--purple);border-radius:3px;margin-left:4px">V2</span>
             </div>
             <div class="vault-meta">
-              <span class="badge badge-gray">${assetSymbol}</span>
+              <span class="badge badge-gray">${escHtml(assetSymbol)}</span>
               <span class="badge badge-blue">${networkLabel(vault.chain?.network || '')}</span>
               <span class="badge" style="background:var(--fill-3);color:var(--text-3)">${t('labelWithdrawn')}</span>
             </div>
@@ -8331,7 +8465,7 @@ function renderPositions(positions, marketPositions = [], withdrawnPositions = [
   const allWithdrawnHTML = (withdrawnHTML.replace(/<div style="display:none">([\s\S]*?)<\/div>\s*<\/div>$/, (_, inner) =>
     `<div style="display:none">${inner}${v2WithdrawnHTML}</div></div>`)) || '';
 
-  document.getElementById('positions-container').innerHTML =
+  document.getElementById('positions-container').innerHTML = chainFailHtml(APP.failedChains) +
     marketHTML + v2HTML + v1Section + noActiveMsg + (v2WithdrawnPositions.length > 0 && !withdrawnHTML ? `
       <div style="margin-top:20px">
         <div style="font-size:13px;font-weight:400;color:var(--text-3);margin-bottom:10px;padding:0 2px;display:flex;align-items:center;gap:8px">
@@ -8368,8 +8502,8 @@ function renderStats(positions, marketPositions = [], v2Positions = []) {
     v2Positions.reduce((s, p) => s + (p.vault?.netApy || 0) * (p.assetsUsd || 0), 0)
   ) / allActiveUsd;
 
-  const liqThreshold = parseFloat(document.getElementById('liq-threshold').value) || 200000;
-  const apyThreshold = parseFloat(document.getElementById('apy-threshold').value) || 5;
+  const liqThreshold = liqLimit();
+  const apyThreshold = apyLimit();
 
   let alertCount = 0;
   // V1 vaults: one vault = one alert if ANY threshold is breached (OR logic)
@@ -8377,8 +8511,8 @@ function renderStats(positions, marketPositions = [], v2Positions = []) {
     const v = p.vault;
     const liq = getV1TotalLiquidity(v);
     const apy = (v.state?.netApy || 0) * 100;
-    const hasLiq = liq < liqThreshold && liq > 0;
-    const hasApy = apy < apyThreshold && apy > 0;
+    const hasLiq = isLow(liq, liqThreshold);
+    const hasApy = v.state?.netApy != null && isLow(apy, apyThreshold);
     const hasRisk = calcRiskScore(v) >= 72;
     if (hasLiq || hasApy || hasRisk) alertCount++;
   });
@@ -8387,14 +8521,13 @@ function renderStats(positions, marketPositions = [], v2Positions = []) {
     const v = p.vault || {};
     const liq = getV2TotalLiquidity(v);
     const apy = (v.netApy || 0) * 100;
-    const hasLiq = liq < liqThreshold && liq > 0;
-    const hasApy = apy < apyThreshold && apy > 0;
+    const hasLiq = isLow(liq, liqThreshold);
+    const hasApy = v.netApy != null && isLow(apy, apyThreshold);
     if (hasLiq || hasApy || penaltyBreached(v, p.assetsUsd || 0)) alertCount++;
   });
   // Check market position health factors
   marketPositions.forEach(mp => {
-    const hf = mp.healthFactor ? parseFloat(mp.healthFactor) : null;
-    if (hf !== null && hf < 1.2) alertCount++;
+    if (hfLow(mp.healthFactor)) alertCount++;
   });
 
   const totalCount = positions.length + v2Positions.length + marketPositions.length;
@@ -8412,18 +8545,15 @@ function renderStats(positions, marketPositions = [], v2Positions = []) {
 // the current three cut-offs (liquidity / APY / health-factor) so users
 // know which alerts they'd be receiving without expanding the config panel.
 function updateThresholdChip() {
+  bgmRender();   // 「后台仍在用旧阈值」的提示要跟着变
   const chip   = document.getElementById('threshold-chip');
   if (!chip) return;
-  const liqEl  = document.getElementById('liq-threshold');
-  const apyEl  = document.getElementById('apy-threshold');
-  const hfEl   = document.getElementById('bgm-th-hf');
-  const liq    = parseFloat(liqEl?.value || 200000);
-  const apy    = parseFloat(apyEl?.value || 5);
-  const hf     = parseFloat(hfEl?.value  || 1.2);
+  const liq = liqLimit(), apy = apyLimit(), hf = hfLimit();
+  const off = name => t('chipOffTpl', { name });
   const liqStr = liq >= 1e6 ? `$${(liq / 1e6).toFixed(1)}M` : liq >= 1e3 ? `$${(liq / 1e3).toFixed(0)}K` : `$${liq}`;
-  document.getElementById('threshold-chip-liq').textContent = liqStr;
-  document.getElementById('threshold-chip-apy').textContent = `${apy}%`;
-  document.getElementById('threshold-chip-hf').textContent  = `HF ${hf}`;
+  document.getElementById('threshold-chip-liq').textContent = liq > 0 ? liqStr : off(t('chipLiq'));
+  document.getElementById('threshold-chip-apy').textContent = apy > 0 ? `${apy}%` : off('APY');
+  document.getElementById('threshold-chip-hf').textContent  = hf > 0 ? `HF ${hf}` : off('HF');
   document.getElementById('threshold-chip-pen').textContent = `${t('chipPen')} ${penaltyLimit()}%`;
   chip.style.display = 'inline-flex';
 }
@@ -8540,7 +8670,7 @@ function renderRecommendations(positions, allVaults) {
   // fetchPositions()'s catch previously misread as a CORS failure and
   // replaced the whole positions view with the CORS troubleshooting guide.
   if (!document.getElementById('recs-container')) return;
-  const liqThreshold = parseFloat(document.getElementById('liq-threshold').value) || 200000;
+  const liqThreshold = liqLimit();
 
   // ── Build user profile from current positions ──────────────────────────────
   const myAssets    = new Set(positions.map(p => p.vault?.asset?.symbol?.toUpperCase()).filter(Boolean));
@@ -8712,11 +8842,11 @@ function renderRecCard(x) {
     ${whyBadge}
     <div class="rec-header">
       <div style="display:flex;align-items:flex-start;gap:10px;width:100%">
-        <div class="vault-icon" style="width:36px;height:36px;border-radius:10px;font-size:16px;background:${bgColor};flex-shrink:0">${(v.asset?.symbol || '?').charAt(0)}</div>
+        <div class="vault-icon" style="width:36px;height:36px;border-radius:10px;font-size:16px;background:${bgColor};flex-shrink:0">${escHtml((v.asset?.symbol || '?').charAt(0))}</div>
         <div style="min-width:0;flex:1">
           <div class="rec-name" style="word-break:break-word;white-space:normal;line-height:1.35;margin-bottom:6px">${escHtml(v.name || v.symbol)}</div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-            <span class="badge badge-gray">${v.asset?.symbol || '?'}</span>
+            <span class="badge badge-gray">${escHtml(v.asset?.symbol || '?')}</span>
             <span class="badge badge-blue">${networkLabel(network)}</span>
             <span class="badge ${risk.class}">${risk.grade} ${risk.label}</span>
             ${isPureStable ? `<span class="badge badge-green">${t('recPureBadge')}</span>` : ''}
@@ -8778,7 +8908,7 @@ function renderRecCard(x) {
         const utilColor = parseFloat(util) > 95 ? 'var(--red)' : parseFloat(util) > 90 ? 'var(--orange)' : parseFloat(util) > 85 ? 'var(--yellow)' : 'var(--green)';
         return `<div class="alloc-item" style="font-size:11px">
           <div class="alloc-dot" style="background:${ALLOC_COLORS[i % ALLOC_COLORS.length]}"></div>
-          <span class="alloc-name" style="font-size:11px">${col}</span>
+          <span class="alloc-name" style="font-size:11px">${escHtml(col)}</span>
           <span class="alloc-pct" style="font-size:11px">${fmtUSD(usd)} <span style="opacity:.55">${pct}%</span></span>
           <span class="alloc-meta">
             <span class="util-pill" style="background:${utilColor}22;color:${utilColor};font-size:10px">${util}%</span>
@@ -8818,14 +8948,16 @@ function setYieldPeriod(period, btnEl) {
   renderYieldChart();
 }
 
-function getPeriodDays(period) {
+/** 曲线要画的日期范围。接口每天一个点（UTC 零点），所以按日期字符串比较，不受时区影响 */
+function yieldWindow(period) {
   const from = document.getElementById('yield-date-from')?.value;
   const to   = document.getElementById('yield-date-to')?.value;
   if (period === 'custom' && from && to) {
-    const ms = new Date(to) - new Date(from);
-    return Math.max(1, Math.round(ms / 86400000));
+    const [a, b] = from <= to ? [from, to] : [to, from];
+    return { startTs: Date.parse(a) / 1000, fromDay: a, toDay: b, days: Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1 };
   }
-  return { '1W': 7, '1M': 30, '3M': 90, '6M': 180, '1Y': 365 }[period] || 30;
+  const days = { '1W': 7, '1M': 30, '3M': 90, '6M': 180, '1Y': 365 }[period] || 30;
+  return { startTs: Math.floor(Date.now() / 1000) - days * 86400, fromDay: '', toDay: '9999', days };
 }
 
 /**
@@ -8861,7 +8993,7 @@ async function fetchVaultApyHistory(address, chainId, isV2, startTs) {
  *   weightedApy(date) = Σ( apy_i(date) × usd_i ) / Σ(usd_i)
  * Returns { labels, apys, avgApy, minApy, maxApy, totalUsd, vaultCount }
  */
-async function buildWeightedApyData(days) {
+async function buildWeightedApyData({ startTs, fromDay, toDay, days }) {
   // Gather all active positions
   const sources = [];
   APP.positions.forEach(p => {
@@ -8879,8 +9011,6 @@ async function buildWeightedApyData(days) {
 
   if (sources.length === 0) return null;
 
-  const nowTs   = Math.floor(Date.now() / 1000);
-  const startTs = nowTs - days * 86400;
   const totalUsd = sources.reduce((s, p) => s + p.usd, 0);
 
   // Fetch all vaults in parallel
@@ -8896,6 +9026,7 @@ async function buildWeightedApyData(days) {
     const hist = histories[i];
     hist.forEach(({ ts, apy }) => {
       const dateKey = new Date(ts * 1000).toISOString().slice(0, 10);
+      if (dateKey < fromDay || dateKey > toDay) return;
       dateApySum[dateKey] = (dateApySum[dateKey] || 0) + apy * src.usd;
       dateWeight[dateKey] = (dateWeight[dateKey] || 0) + src.usd;
     });
@@ -8912,7 +9043,7 @@ async function buildWeightedApyData(days) {
   for (const d of sortedDates) {
     const w = dateWeight[d] || 1;
     const apy = (dateApySum[d] / w) * 100;   // convert fraction → %
-    const date = new Date(d);
+    const date = localDayStart(d);   // 按本地零点解析，标签在任何时区都是这一天
     labels.push(date.toLocaleDateString(locale, { month: 'short', day: 'numeric' }));
     apys.push(parseFloat(apy.toFixed(4)));
   }
@@ -8935,23 +9066,23 @@ async function buildWeightedApyData(days) {
   return { labels, apys, avgApy, minApy, maxApy, currentApy, snapshotApy, totalUsd, vaultCount: sources.length, days };
 }
 
-async function renderYieldChart() {
-  const hasData = APP.positions.length > 0 || APP.v2Positions.length > 0;
-  if (!hasData) return;
+let _yieldSeq = 0;
 
-  // Show loading spinner inside chart area
-  const canvas = document.getElementById('yield-chart');
+async function renderYieldChart() {
+  const wrap = document.querySelector('.chart-canvas-wrap');
   const summary = document.getElementById('yield-chart-summary');
   const pnlSummary = document.getElementById('yield-pnl-summary');
-  if (!canvas) return;
-  const wrap = canvas.closest('.chart-canvas-wrap');
-  if (wrap) wrap.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--text-3)"><div class="spinner"></div><span>${t('yieldLoading')}</span></div>`;
+  if (!wrap) return;
+  const seq = ++_yieldSeq, wallet = APP.wallet;
+  wrap.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--text-3)"><div class="spinner"></div><span>${t('yieldLoading')}</span></div>`;
 
-  const days = getPeriodDays(_yieldPeriod);
-  const d    = await buildWeightedApyData(days);
+  const win = yieldWindow(_yieldPeriod);
+  const d   = await buildWeightedApyData(win);
+  if (seq !== _yieldSeq || wallet !== APP.wallet) return;   // 又换了区间或钱包，让新的那次来画
+  const { days } = win;
 
   // Restore canvas
-  if (wrap) wrap.innerHTML = '<canvas id="yield-chart"></canvas>';
+  wrap.innerHTML = '<canvas id="yield-chart"></canvas>';
   const ctx = document.getElementById('yield-chart')?.getContext('2d');
   if (!ctx) return;
 
@@ -9105,51 +9236,8 @@ function startMonitor() {
     // 合计态没有单一 APP.wallet，下面那条按地址取数的路径会空转。
     // 整体重取一遍（N 个钱包 × 3 个请求），5 分钟一次的量可以接受。
     if (isCombined()) { fetchCombined(); return; }
-    if (APP.wallet) {
-      // 和 fetchPositions() 共用同一个计数器 —— 这条定时器路径是持仓数组的
-      // 第二个写入方，不占号的话它会在用户切完地址之后把旧钱包的数据写回去
-      const seq = nextFetchSeq();
-      try {
-        const [posData, marketPosData, allV2Raw] = await Promise.all([
-          gql(VAULT_POSITIONS_QUERY, { address: APP.wallet }),
-          gql(MARKET_POSITIONS_QUERY, { address: APP.wallet }),
-          fetchV2Positions(APP.wallet),
-        ]);
-        if (isStaleFetch(seq)) return;
-
-        const allVault = posData?.vaultPositions?.items || [];
-        const positions = allVault.filter(p => BigInt(p.state?.shares || '0') > 0n && (p.state?.assetsUsd || 0) >= 1);
-        const withdrawnPositions = allVault.filter(p => BigInt(p.state?.shares || '0') === 0n);
-        const v2Positions = allV2Raw.filter(p => parseSharesToBigInt(p.shares) > 0n && (p.assetsUsd || 0) >= 1);
-        const v2WithdrawnPositions = allV2Raw.filter(p => parseSharesToBigInt(p.shares) === 0n);
-        // Morpho schema moved supply/borrow/collateral fields into state{}; flatten for downstream code.
-        const allMarket = (marketPosData?.marketPositions?.items || [])
-          .map(p => ({ ...p, ...(p.state || {}) }));
-        const marketPositions = allMarket.filter(p => (BigInt(p.supplyShares||'0') > 0n || BigInt(p.borrowShares||'0') > 0n) && ((p.supplyAssetsUsd||0) >= 1 || (p.borrowAssetsUsd||0) >= 1));
-
-        APP.positions = positions;
-        APP.withdrawnPositions = withdrawnPositions;
-        APP.v2Positions = v2Positions;
-        APP.v2WithdrawnPositions = v2WithdrawnPositions;
-        APP.marketPositions = marketPositions;
-        APP.lastFetch = new Date();
-
-        // 🔴 Live mode: override API snapshot with on-chain previewRedeem before rendering
-        if (APP.liveMode) {
-          await refreshLiveBalances(positions, v2Positions);
-          if (isStaleFetch(seq)) return;
-        }
-
-        const hasAny = positions.length > 0 || v2Positions.length > 0 || marketPositions.length > 0 || withdrawnPositions.length > 0;
-        if (hasAny) {
-          renderPositions(positions, marketPositions, withdrawnPositions, v2Positions, v2WithdrawnPositions);
-          renderStats(positions, marketPositions, v2Positions);
-          if (positions.length > 0) checkAlerts(positions);
-        }
-      } catch (e) {
-        console.warn('监控刷新失败:', e.message);
-      }
-    }
+    // 单钱包走手动查询同一条路，网络筛选、过滤和统计口径才不会分叉
+    if (APP.wallet) await fetchPositions({ address: APP.wallet, persist: false, silent: true });
     APP.countdownVal = interval;
   }, interval * 1000);
 
@@ -9194,14 +9282,14 @@ function switchTab(name) {
   document.getElementById(`tab-${name}`).classList.add('active');
   document.getElementById(`tab-content-${name}`).classList.add('active');
   if (name === 'yield') {
-    const hasData = APP.positions.length > 0 || APP.v2Positions.length > 0;
-    if (hasData) setTimeout(() => renderYieldChart(), 50);
+    setTimeout(() => renderYieldChart(), 50);
   }
   if (name === 'pnl') {
     // 合计态不算 P&L：FIFO 是批次消耗算法，B 钱包的赎回在链上物理不可能
     // 消耗 A 钱包的份额，把两条队列并成一条算出来的已实现/未实现必然是错的。
     if (isCombined()) {
-      document.getElementById('tab-content-pnl').innerHTML = `<div class="empty-state">
+      // 只写容器里面：把整页换掉的话容器就没了，切回单个钱包后收益页画不出来
+      document.getElementById('pnl-container').innerHTML = `<div class="empty-state">
         <div class="empty-title">${escHtml(t('cmbPnlOffTitle'))}</div>
         <div class="empty-desc">${escHtml(t('cmbWhyPnl'))}</div></div>`;
     } else if (APP.wallet) renderPnlTab();
@@ -9243,12 +9331,12 @@ async function _expoFetchOne(addr) {
   ]);
   const v1 = (posData?.vaultPositions?.items || [])
     .filter(p => BigInt(p.state?.shares || '0') > 0n && (p.state?.assetsUsd || 0) >= 1);
-  const v2 = (v2Raw || [])
+  const v2 = v2Raw
     .filter(p => parseSharesToBigInt(p.shares) > 0n && (p.assetsUsd || 0) >= 1);
   const mk = (marketPosData?.marketPositions?.items || [])
     .map(p => ({ ...p, ...(p.state || {}) }))
     .filter(p => (p.supplyAssetsUsd || 0) >= 1);
-  return { v1, v2, mk };
+  return { v1, v2, mk, failedChains: v2Raw.failedChains || [] };
 }
 
 /** 把多个钱包的持仓按「金库 + 链」归并 */
@@ -9352,12 +9440,12 @@ async function renderExposureTab() {
   const flagged = rows.filter(r => _expoSeverity(r) !== 'ok').length;
   updateExposureBadge(flagged);
 
-  const incomplete = failed.length > 0 ? `
+  const incomplete = (failed.length > 0 ? `
     <div class="expo-warn">
       <b>${escHtml(t('expoPartialTitle'))}</b>
       ${escHtml(t('expoPartialDesc', { ok: ok.length, total: wallets.length }))}
       <div class="expo-warn__list">${failed.map(w => escHtml(w.label)).join(' · ')}</div>
-    </div>` : '';
+    </div>` : '') + chainFailHtml(ok.flatMap(r => r.data.failedChains));
 
   if (!rows.length) {
     box.innerHTML = incomplete + `<div class="empty-state">
@@ -9605,12 +9693,12 @@ const PNL_STATE = {
   range:   'ALL', // current selected range
   page:    1,     // current page (1-based)
   pageSize: 10,
-  loading: false,
+  txWallet: null, // txV1 / txV2 属于哪个钱包；null = 还没取或要重取
+  customFrom: '', customTo: '',   // 自定义区间（本地日期 YYYY-MM-DD），重画页面时靠它保留所选日期
   // Cache of UserHistory time series per (chains × interval × window).
   // Key = `${chainsCsv}|${interval}|${startTs}|${endTs}`. Avoids redundant
   // API calls when the user toggles between ranges or repaginates.
   historyCache: {},
-  computing: false, // re-entrancy guard for async computePnl
 };
 
 // 交易流水的查询名（gql → readGql）。返回格式沿用旧接口：assets / shares / vault 在顶层，
@@ -9851,16 +9939,13 @@ function filterTxByRange(txs, range) {
     const cutoff = now - msMap[range] * 86400000;
     return txs.filter(tx => tx.ts * 1000 >= cutoff);
   }
-  // custom range from date inputs
-  const fromEl = document.getElementById('pnl-date-from');
-  const toEl   = document.getElementById('pnl-date-to');
-  if (fromEl?.value && toEl?.value) {
-    const from = new Date(fromEl.value).getTime();
-    const to   = new Date(toEl.value).getTime() + 86400000; // inclusive end
-    return txs.filter(tx => tx.ts * 1000 >= from && tx.ts * 1000 <= to);
-  }
-  return txs;
+  const { startTs, endTs } = computeWindowTs('custom');
+  return txs.filter(tx => tx.ts >= startTs && tx.ts < endTs);
 }
+
+/** 日期框的值统一按本地时区处理（new Date('YYYY-MM-DD') 会被当成 UTC，差几小时到一天） */
+const localDayStart = (ymd, addDays = 0) => { const d = new Date(ymd + 'T00:00:00'); d.setDate(d.getDate() + addDays); return d; };
+const localYmd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
  * Compute the [startTs, endTs] (seconds) of the selected range and
@@ -9869,10 +9954,8 @@ function filterTxByRange(txs, range) {
 function computeWindowTs(range) {
   const nowMs = Date.now();
   if (range === 'custom') {
-    const fromEl = document.getElementById('pnl-date-from');
-    const toEl   = document.getElementById('pnl-date-to');
-    const startMs = fromEl?.value ? new Date(fromEl.value).getTime()              : nowMs - 30*86400000;
-    const endMs   = toEl?.value   ? new Date(toEl.value  ).getTime() + 86400000  : nowMs;
+    const startMs = localDayStart(PNL_STATE.customFrom).getTime();
+    const endMs   = localDayStart(PNL_STATE.customTo, 1).getTime();   // 含结束当天
     const today = new Date(); today.setHours(23,59,59,999);
     const endsInPast = endMs < today.getTime();
     return { startTs: Math.floor(startMs/1000), endTs: Math.floor(endMs/1000), endsInPast };
@@ -10103,33 +10186,38 @@ function computePnlFIFO(txs, currentUnderlyingByVault, currentPriceByVault, tota
   };
 }
 
-async function renderPnlTab() {
-  const container = document.getElementById('pnl-container');
-  if (!container || !APP.wallet) return;
-  if (PNL_STATE.loading) return;
+// 序号 + 钱包双重守卫：等数据期间切了钱包或又点了别的区间，旧结果一律丢弃
+let _pnlSeq = 0;
 
-  // Fetch transactions if not yet loaded
-  if (PNL_STATE.txV1.length === 0 && PNL_STATE.txV2.length === 0) {
-    PNL_STATE.loading = true;
-    container.innerHTML = `<div class="pnl-loading"><div class="spinner"></div><span>${t('pnlLoading')}</span></div>`;
+async function renderPnlTab({ silent = false } = {}) {
+  const container = document.getElementById('pnl-container');
+  const wallet = APP.wallet;
+  if (!container || !wallet) return;
+
+  if (PNL_STATE.txWallet !== wallet) {
+    const seq = ++_pnlSeq;
+    if (!silent) container.innerHTML = `<div class="pnl-loading"><div class="spinner"></div><span>${t('pnlLoading')}</span></div>`;
     try {
-      const { v1, v2 } = await fetchAllTx(APP.wallet);
+      const { v1, v2 } = await fetchAllTx(wallet);
+      if (seq !== _pnlSeq || wallet !== APP.wallet) return;
       PNL_STATE.txV1 = v1;
       PNL_STATE.txV2 = v2;
+      PNL_STATE.txWallet = wallet;
     } catch(e) {
-      container.innerHTML = `<div style="padding:24px"><div class="error-box">⚠️ ${t('pnlLoadFail')}：${e.message}</div></div>`;
-      PNL_STATE.loading = false;
+      if (seq !== _pnlSeq || wallet !== APP.wallet) return;
+      container.innerHTML = `<div style="padding:24px"><div class="error-box">⚠️ ${t('pnlLoadFail')}：${escHtml(e.message)}</div></div>`;
       return;
     }
-    PNL_STATE.loading = false;
   }
 
-  renderPnlContent();
+  await renderPnlContent();
 }
 
 async function renderPnlContent() {
   const container = document.getElementById('pnl-container');
-  if (!container) return;
+  const wallet = APP.wallet;
+  if (!container || !wallet || PNL_STATE.txWallet !== wallet) return;   // 流水还没到，取完会自己来画
+  const seq = ++_pnlSeq;
 
   const allTx    = normaliseTx(PNL_STATE.txV1, PNL_STATE.txV2, APP.wallet);
   const filtered = filterTxByRange(allTx, PNL_STATE.range);
@@ -10166,6 +10254,7 @@ async function renderPnlContent() {
       } catch (err) {
         console.warn('[PnL] history fetch failed, falling back to APY estimate:', err.message);
       }
+      if (seq !== _pnlSeq || wallet !== APP.wallet) return;
       document.getElementById('pnl-history-loading-hint')?.remove();
     }
   }
@@ -10276,10 +10365,10 @@ async function renderPnlContent() {
     <span style="font-size:12px;font-weight:400;color:var(--text-3);margin-right:4px">${t('pnlPeriodLabel')}</span>
     ${rangeOpts.map(([v, l]) => `<button class="pnl-range-btn${PNL_STATE.range === v ? ' active' : ''}" onclick="setPnlRange('${v}')">${l}</button>`).join('')}
     <div id="pnl-custom-range" style="display:${PNL_STATE.range === 'custom' ? 'flex' : 'none'};align-items:center;gap:6px;flex-wrap:wrap">
-      <input type="date" id="pnl-date-from" style="padding:4px 8px;font-size:12px;background:var(--bg-2);border:1px solid var(--border);border-radius:6px;color:var(--text-1)">
+      <input type="date" id="pnl-date-from" value="${PNL_STATE.customFrom}" style="padding:4px 8px;font-size:12px;background:var(--bg-2);border:1px solid var(--border);border-radius:6px;color:var(--text-1)">
       <span style="color:var(--text-3);font-size:12px">${t('pnlTo')}</span>
-      <input type="date" id="pnl-date-to" style="padding:4px 8px;font-size:12px;background:var(--bg-2);border:1px solid var(--border);border-radius:6px;color:var(--text-1)">
-      <button class="pnl-range-btn" onclick="renderPnlContent()">${t('pnlApply')}</button>
+      <input type="date" id="pnl-date-to" value="${PNL_STATE.customTo}" style="padding:4px 8px;font-size:12px;background:var(--bg-2);border:1px solid var(--border);border-radius:6px;color:var(--text-1)">
+      <button class="pnl-range-btn" onclick="applyPnlCustomRange()">${t('pnlApply')}</button>
     </div>
     <span style="margin-left:auto;font-size:12px;color:var(--text-3)">${t('pnlTxCount', { n: filtered.length })}</span>
     <button class="btn btn-secondary" style="font-size:11px;padding:6px 12px" onclick="refreshPnl()">↺ ${t('pnlRefresh')}</button>
@@ -10363,14 +10452,26 @@ function setPnlPage(p) {
 function setPnlRange(range) {
   PNL_STATE.range = range;
   PNL_STATE.page  = 1;  // reset to page 1 on range change
+  if (range === 'custom' && !PNL_STATE.customFrom) {   // 第一次选自定义：默认最近 30 天
+    PNL_STATE.customFrom = localYmd(new Date(Date.now() - 30 * 86400000));
+    PNL_STATE.customTo   = localYmd(new Date());
+  }
   const customEl = document.getElementById('pnl-custom-range');
   if (customEl) customEl.style.display = range === 'custom' ? 'flex' : 'none';
   renderPnlContent();
 }
 
+/** 「应用」按钮：读日期框再重画。填反了自动对调，缺一个就不动 */
+function applyPnlCustomRange() {
+  const [a, b] = ['pnl-date-from', 'pnl-date-to'].map(id => document.getElementById(id)?.value);
+  if (!a || !b) return;
+  [PNL_STATE.customFrom, PNL_STATE.customTo] = a <= b ? [a, b] : [b, a];
+  PNL_STATE.page = 1;
+  renderPnlContent();
+}
+
 async function refreshPnl() {
-  PNL_STATE.txV1 = [];
-  PNL_STATE.txV2 = [];
+  PNL_STATE.txWallet = null;
   await renderPnlTab();
 }
 
@@ -10435,7 +10536,7 @@ function networkLabel(network) {
   if (n.includes('monad')) return `${CHAIN_ICONS.monad} Monad`;
   if (n.includes('polygon')) return `${CHAIN_ICONS.polygon} Polygon`;
   if (n.includes('hyper')) return `${CHAIN_ICONS.hyper} HyperEVM`;
-  return network || '?';
+  return escHtml(network || '?');
 }
 
 function formatWarningType(type) {
@@ -10470,6 +10571,13 @@ function formatWarningType(type) {
   };
   const map = maps[CURRENT_LANG] || maps['zh-CN'];
   return map[type] || type;
+}
+
+/** 金库图标：只用 https 图片，图片加载失败时显示代币首字母 */
+function vaultIconHtml(url, symbol) {
+  const first = escHtml((symbol || '?').charAt(0));
+  if (!/^https:\/\//i.test(url || '')) return first;
+  return `<img src="${escHtml(url)}" data-first="${first}" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.textContent=this.dataset.first">`;
 }
 
 function assetColor(symbol, idx) {
@@ -10838,8 +10946,8 @@ if (typeof Chart !== 'undefined') {
   const today = new Date();
   const from = new Date(today);
   from.setDate(from.getDate() - 30);
-  const toStr = today.toISOString().split('T')[0];
-  const fromStr = from.toISOString().split('T')[0];
+  const toStr = localYmd(today);
+  const fromStr = localYmd(from);
   const fromEl = document.getElementById('yield-date-from');
   const toEl = document.getElementById('yield-date-to');
   if (fromEl) fromEl.value = fromStr;
@@ -10900,13 +11008,36 @@ setTimeout(() => {
 // ────────────────────────────────────────────
 const BGM_API = WORKER_BASE;
 
-// Check bgm status on load using wallet from loadSettings
+const BGM_KEY = 'mm-bgm-key';   // 管理密钥，只存在这台设备的浏览器里
+const BGM_STALE_MIN = 60;       // 超过这么久没有成功检查算停摆（与 Worker 的 STALE_AFTER_MIN 一致）
+let _bgmSeq = 0;
+
 (function initBgmStatus() {
+  try { document.getElementById('bgm-key').value = localStorage.getItem(BGM_KEY) || ''; } catch {}
   setTimeout(() => {
-    const wallet = document.getElementById('wallet-input').value.trim().toLowerCase();
-    if (wallet && /^0x[0-9a-fA-F]{40}$/.test(wallet)) bgmCheckStatus(wallet);
+    if (!isCombined()) bgmCheckStatus(document.getElementById('wallet-input').value);
   }, 500);
+  setInterval(bgmRender, 60_000);   // 「X 分钟前」要自己往前走
 })();
+
+function bgmSaveKey() {
+  try { localStorage.setItem(BGM_KEY, document.getElementById('bgm-key').value.trim()); } catch {}
+  bgmCheckStatus(APP.wallet || document.getElementById('wallet-input').value);
+}
+
+/** 调用 Worker 接口：带上管理密钥，把常见错误换成看得懂的话 */
+async function bgmCall(path, body) {
+  const key = document.getElementById('bgm-key').value.trim();
+  const resp = await fetch(BGM_API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (resp.ok && !data.error) return data;
+  const known = { 401: 'bgmErrKey', 403: 'bgmErrAllow', 429: 'bgmErrRate' }[resp.status];
+  throw Object.assign(new Error(known ? t(known) : data.error || `HTTP ${resp.status}`), { status: resp.status });
+}
 
 function bgmGetConfig() {
   const wallet = document.getElementById('wallet-input').value.trim().toLowerCase();
@@ -10919,9 +11050,9 @@ function bgmGetConfig() {
     // 只是前端从没发过，所以推送里显示的是地址缩写。加这一行就变成钱包备注名。
     label: (w && w.label) || wsShortLabel(wallet),
     thresholds: {
-      liquidity: parseFloat(document.getElementById('liq-threshold').value) || 200000,
-      apy: parseFloat(document.getElementById('apy-threshold').value) || 5,
-      healthFactor: parseFloat(document.getElementById('bgm-th-hf').value) || 1.2,
+      liquidity: liqLimit(),
+      apy: apyLimit(),
+      healthFactor: hfLimit(),
       penalty: penaltyLimit(),
     }
   };
@@ -10938,139 +11069,142 @@ function bgmGuardWatchOnly() {
   return true;
 }
 
-function bgmUpdateUI(active) {
-  // The header dot/text now mirror the BACKGROUND monitor, which is the
-  // thing that actually keeps watching after you close the tab. Before,
-  // they tracked the in-page interval, so the header could read
-  // "Monitoring" while nothing was registered with the Worker at all.
-  APP.bgmActive = !!active;
-  const hDot = document.getElementById('status-dot');
-  const hText = document.getElementById('status-text');
-  if (hDot)  hDot.classList.toggle('active', !!active);
-  if (hText) hText.textContent = t(active ? 'bgmStatusActive' : 'bgmStatusInactive');
+function bgmSet(state, d = null) {
+  APP.bgm = { state, wallet: APP.bgm.wallet, d };
+  bgmRender();
+}
 
-  const dot = document.getElementById('bgm-status-dot');
-  const text = document.getElementById('bgm-status-text');
-  const btnStart = document.getElementById('bgm-btn-start');
-  const btnStop = document.getElementById('bgm-btn-stop');
-  const btnTrigger = document.getElementById('bgm-btn-trigger');
-  if (active) {
-    dot.style.background = 'var(--green)';
-    dot.style.boxShadow = '0 0 8px var(--green)';
-    text.textContent = t('bgmStatusActive');
-    btnStart.style.display = 'none';
-    btnStop.style.display = 'flex';
-    btnTrigger.style.display = 'flex';
-  } else {
-    dot.style.background = 'var(--text-3)';
-    dot.style.boxShadow = 'none';
-    text.textContent = t('bgmStatusInactive');
-    btnStart.style.display = 'flex';
-    btnStop.style.display = 'none';
-    btnTrigger.style.display = 'none';
+/** 按 APP.bgm 画出后台监控的状态：顶栏、配置区状态行、按钮、提示。切语言、改阈值、每分钟都会重画。 */
+function bgmRender() {
+  const $ = id => document.getElementById(id);
+  const { state, d, wallet } = APP.bgm;
+  const on = state === 'on';
+  const at = on && d.lastOkAt ? Date.parse(d.lastOkAt) : null;
+  const min = at ? Math.max(0, Math.floor((Date.now() - at) / 60_000)) : null;
+  const stale = on && (d.stale || (min != null && min > BGM_STALE_MIN));
+  const color = stale ? 'var(--yellow)' : on ? 'var(--green)' : 'var(--text-3)';
+  const text = t(stale ? 'bgmStatusStale' : { on: 'bgmStatusActive', off: 'bgmStatusInactive', key: 'bgmStatusKey', combined: 'bgmStatusCombined' }[state] || 'bgmStatusUnknown');
+
+  // 顶栏的状态点跟的是后台监控，不是页内的自动刷新
+  $('status-dot')?.classList.toggle('active', on && !stale);
+  if ($('status-dot')) $('status-dot').style.background = stale ? color : '';
+  if ($('status-text')) $('status-text').textContent = text;
+  if (!$('bgm-status-dot')) return;
+  $('bgm-status-dot').style.background = color;
+  $('bgm-status-dot').style.boxShadow = on ? `0 0 8px ${color}` : 'none';
+  $('bgm-status-text').textContent = text;
+
+  // 最近一次成功检查。3.2.0 之前的后台没有 lastOkAt，退回显示上次检查时间
+  const last = $('bgm-last-check');
+  last.style.color = stale ? 'var(--yellow)' : 'var(--text-3)';
+  last.textContent = !on ? ''
+    : min != null ? t('bgmLastOk', { ago: min < 120 ? t('bgmAgoMin', { n: min }) : t('bgmAgoHour', { n: Math.floor(min / 60) }) })
+    : d.lastOkAt === null ? t('bgmNoCheckYet')
+    : d.lastCheck ? `${t('bgmLastCheck')}: ${new Date(d.lastCheck).toLocaleString(dateLocale())}` : '';
+
+  $('bgm-btn-start').querySelector('span').textContent = t(on ? 'bgmUpdate' : 'bgmStart');
+  $('bgm-btn-stop').style.display = $('bgm-btn-trigger').style.display = on ? 'flex' : 'none';
+
+  const notes = [];
+  if (on) {
+    const now = { liquidity: liqLimit(), apy: apyLimit(), healthFactor: hfLimit(), penalty: penaltyLimit() };
+    const show = {
+      liquidity: v => `${t('chipLiq')} ${v > 0 ? fmtUSD(v) : t('labelOff')}`,
+      apy: v => `APY ${v > 0 ? v + '%' : t('labelOff')}`,
+      healthFactor: v => `${t('labelHealthFactor')} ${v > 0 ? v : t('labelOff')}`,
+      penalty: v => `${t('chipPen')} ${v}%`,
+    };
+    const diff = Object.keys(now).filter(k => d.thresholds?.[k] != null && Number(d.thresholds[k]) !== now[k]);
+    if (diff.length) notes.push(escHtml(t('bgmThDiff', { list: diff.map(k => show[k](Number(d.thresholds[k]))).join(' · ') })));
+    if (d.skipped?.length) notes.push(`${escHtml(t('bgmSkipped', { n: d.skipped.length }))}
+      ${d.skipped.map(x => {
+        const slug = MORPHO_CHAIN_SLUG[x.chainId], id = escHtml(x.id), short = escHtml(`${String(x.id).slice(0, 8)}…${String(x.id).slice(-6)}`);
+        const name = `${t(x.kind === 'market' ? 'bgmKindMarket' : 'bgmKindVault')} ${short}`;
+        return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px">
+          ${slug ? `<a href="https://app.morpho.org/${slug}/${x.kind === 'market' ? 'market' : 'vault'}/${id}" target="_blank" rel="noopener" style="color:var(--blue)">${name}</a>` : `<span>${name}</span>`}
+          <button type="button" class="btn btn-secondary" style="padding:5px 12px;font-size:11px" onclick="bgmAllow('${id}')">${escHtml(t('bgmAllowBtn'))}</button></div>`;
+      }).join('')}`);
+    if (d.failed?.length) notes.push(escHtml(t('bgmFailed', { n: d.failed.length })));
+  }
+  $('bgm-notes').innerHTML = notes.map(n => `<div style="font-size:12px;color:var(--text-2);line-height:1.6;margin-bottom:10px;padding:10px 12px;border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:8px">${n}</div>`).join('');
+}
+
+/** 查这个钱包的后台状态。每次查询持仓都会调用；空地址 = 合计视图，没有单一的监控对象 */
+async function bgmCheckStatus(address) {
+  const wallet = (address || '').trim().toLowerCase();
+  const seq = ++_bgmSeq;
+  if (!/^0x[0-9a-f]{40}$/.test(wallet)) { APP.bgm.wallet = ''; bgmSet(isCombined() ? 'combined' : 'unknown'); return; }
+  if (APP.bgm.wallet !== wallet) { APP.bgm.wallet = wallet; bgmSet('unknown'); }   // 换了钱包，先清掉上一个的状态
+  try {
+    const d = await bgmCall('/api/status', { wallet });
+    if (seq === _bgmSeq) bgmSet(d.registered && d.active ? 'on' : 'off', d);
+  } catch (e) {
+    if (seq === _bgmSeq) bgmSet(e.status === 401 ? 'key' : 'unknown');
   }
 }
 
-async function bgmCheckStatus(wallet) {
-  try {
-    const resp = await fetch(BGM_API + '/api/status', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ wallet }),
-    });
-    const data = await resp.json();
-    if (data.registered && data.active) {
-      bgmUpdateUI(true);
-      if (data.lastCheck) {
-        document.getElementById('bgm-last-check').textContent =
-          t('bgmLastCheck') + ': ' + new Date(data.lastCheck).toLocaleString();
-      }
-    } else {
-      bgmUpdateUI(false);
-    }
-  } catch {}
-}
-
+/** 启动后台监控；已经在运行时 = 用页面上的阈值、备注名和 Telegram 设置更新后台 */
 async function bgmSubscribe() {
   if (!bgmGuardWatchOnly()) return;
   const cfg = bgmGetConfig();
-  if (!cfg.wallet || !/^0x[0-9a-fA-F]{40}$/.test(cfg.wallet)) {
-    showToast('error', t('bgmErrWallet'));
-    return;
-  }
-  if (!cfg.tgToken || !cfg.tgChatId) {
-    showToast('error', t('bgmErrTg'));
-    return;
-  }
-  const btn = document.getElementById('bgm-btn-start');
-  btn.disabled = true;
-  try {
-    const resp = await fetch(BGM_API + '/api/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cfg),
-    });
-    const data = await resp.json();
-    if (data.ok) {
-      saveSettings();
-      bgmUpdateUI(true);
-      showToast('success', t('bgmOkSubscribe'));
-    } else {
-      showToast('error', data.error || 'Failed');
-    }
-  } catch (e) {
-    showToast('error', e.message);
-  }
-  btn.disabled = false;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(cfg.wallet)) { showToast('error', t('bgmErrWallet')); return; }
+  if (!cfg.tgToken || !cfg.tgChatId) { showToast('error', t('bgmErrTg')); return; }
+  await bgmAction('bgm-btn-start', cfg.wallet, async () => {
+    await bgmCall('/api/subscribe', cfg);
+    const updated = APP.bgm.state === 'on';
+    saveSettings();
+    return () => {
+      bgmSet('on', { lastOkAt: null, ...(APP.bgm.d || {}), thresholds: cfg.thresholds });
+      showToast('success', t(updated ? 'bgmOkUpdate' : 'bgmOkSubscribe'));
+    };
+  });
 }
 
 async function bgmUnsubscribe() {
-  const wallet = document.getElementById('wallet-input').value.trim().toLowerCase();
-  if (!wallet) return;
-  const btn = document.getElementById('bgm-btn-stop');
-  btn.disabled = true;
-  try {
-    const resp = await fetch(BGM_API + '/api/unsubscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ wallet }),
-    });
-    const data = await resp.json();
-    if (data.ok) {
-      bgmUpdateUI(false);
-      showToast('info', t('bgmOkUnsubscribe'));
-    } else {
-      showToast('error', data.error || 'Failed');
-    }
-  } catch (e) {
-    showToast('error', e.message);
-  }
-  btn.disabled = false;
+  const { wallet } = APP.bgm;
+  await bgmAction('bgm-btn-stop', wallet, async () => {
+    await bgmCall('/api/unsubscribe', { wallet });
+    return () => { bgmSet('off'); showToast('info', t('bgmOkUnsubscribe')); };
+  });
 }
 
 async function bgmTrigger() {
-  const wallet = document.getElementById('wallet-input').value.trim().toLowerCase();
+  const { wallet } = APP.bgm;
+  await bgmAction('bgm-btn-trigger', wallet, async () => {
+    const r = await bgmCall('/api/trigger', { wallet });
+    return () => {
+      const { failed, skipped } = r;
+      bgmSet('on', { ...APP.bgm.d, stale: false, lastOkAt: new Date().toISOString(), ...(failed ? { failed } : {}), ...(skipped ? { skipped } : {}) });
+      showToast('success', `${t('bgmOkTrigger')}: ${t('bgmTriggerResult', { pos: r.positions, alerts: r.alertsFired ?? 0 })}`);
+      if (r.alertsFailed) showToast('error', t('bgmSendFail', { n: r.alertsFailed }));
+    };
+  });
+}
+
+/** 把后台跳过的仓位加入监控 */
+async function bgmAllow(id) {
+  const { wallet } = APP.bgm;
+  await bgmAction(null, wallet, async () => {
+    await bgmCall('/api/allow', { wallet, id });
+    return () => {
+      bgmSet('on', { ...APP.bgm.d, skipped: (APP.bgm.d.skipped || []).filter(x => x.id !== id) });
+      showToast('success', t('bgmOkAllow'));
+    };
+  });
+}
+
+/** 按钮操作的共同部分：禁用按钮、报错提示；期间切了钱包就不更新界面 */
+async function bgmAction(btnId, wallet, run) {
   if (!wallet) return;
-  const btn = document.getElementById('bgm-btn-trigger');
-  btn.disabled = true;
+  const btn = btnId && document.getElementById(btnId);
+  if (btn) btn.disabled = true;
   try {
-    const resp = await fetch(BGM_API + '/api/trigger', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ wallet }),
-    });
-    const data = await resp.json();
-    if (data.ok) {
-      showToast('success', `${t('bgmOkTrigger')}: ${t('bgmTriggerResult', { pos: data.positions, alerts: data.alerts })}`);
-      document.getElementById('bgm-last-check').textContent =
-        t('bgmLastCheck') + ': ' + new Date().toLocaleString();
-    } else {
-      showToast('error', data.error || 'Failed');
-    }
+    const done = await run();
+    if (APP.bgm.wallet === wallet) { _bgmSeq++; done(); }   // 占号：别让更早发出的状态查询盖掉这次结果
   } catch (e) {
     showToast('error', e.message);
   }
-  btn.disabled = false;
+  if (btn) btn.disabled = false;
 }
 </script>
 </body>

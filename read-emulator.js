@@ -314,7 +314,7 @@ async function mmV2Vault(cid, addr, asset, { light = false } = {}) {
     full(() => mmMemo(`v2wo:${id}`, MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/withdrawal-options`)).data)),
     full(() => mmMemo(`v2se:${id}`, 10 * MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/sentinels`)).data || [])),
     full(() => mmMemo(`v2ao:${id}`, 10 * MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/allocators`)).data || [])),
-    full(() => mmMemo(`v2pg:${id}`, 5 * MM_MIN, async () => (await mmRest(`/v0/vaults-v2/${id}/pending-governance-actions?limit=20`)).data || [])),
+    full(() => mmPages(`/v0/vaults-v2/${id}/pending-governance-actions?limit=100`, 5 * MM_MIN)),
     full(() => mmListed('vaults-v2', cid)),
   ]);
   const apy = nativeApy == null ? null : nativeApy + mmRewardSum(rewards);
