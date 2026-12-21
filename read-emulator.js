@@ -40,6 +40,8 @@ function mmMemo(key, ttlMs, fn) {
   const hit = _mmCache.get(key);
   if (hit && Date.now() - hit.at < ttlMs) return hit.p;
   const p = fn().catch(e => { _mmCache.delete(key); throw e; });
+  // 长时间开着页面也不会一直占内存：超过 500 条就清掉 1 小时以前的
+  if (_mmCache.size > 500) for (const [k, v] of _mmCache) if (Date.now() - v.at > 3600_000) _mmCache.delete(k);
   _mmCache.set(key, { at: Date.now(), p });
   return p;
 }
@@ -141,31 +143,6 @@ async function mmRewardByDay(cid, vaultAddr) {
       return byDay;
     });
   } catch (e) { console.warn(`[merkl history] ${cid}:${vaultAddr}: ${e.message}`); return new Map(); }
-}
-
-// ── 历史价格（DefiLlama，Read API 的价格也来自它）：一个代币一次请求，按天取 ──
-async function mmPriceAt(cid, addr, startTs) {
-  const [now, tok] = await Promise.all([mmPrice(cid, addr), mmToken(cid, addr)]);
-  const key = CHAINS[cid]?.llama;   // 链信息表在 index.html
-  // 稳定币直接用现价：价格源之间 0.03% 的噪声放在几十万美元的组合上，会盖过一个月的真实收益
-  if (!key || (tok?.tags || []).includes('stablecoin')) return () => now;
-  const days = Math.min(400, Math.ceil((Date.now() / 1000 - startTs) / 86400) + 2);
-  try {
-    const pts = await mmMemo(`llama:${cid}:${addr.toLowerCase()}:${days}`, MM_HOUR, async () => {
-      const r = await fetch(`https://coins.llama.fi/chart/${key}:${addr}?start=${Math.floor(startTs) - 86400}&span=${days}&period=1d`);
-      if (!r.ok) throw new Error(`DefiLlama HTTP ${r.status}`);
-      return (Object.values((await r.json()).coins || {})[0]?.prices || []).sort((a, b) => a.timestamp - b.timestamp);
-    });
-    if (!pts.length) return () => now;
-    // 按「现价 ÷ DefiLlama 最新价」整体校准：只取它的涨跌走势，最后一个点与页面其他地方的现价一致
-    // （例如 USDC 在 DefiLlama 是 0.9996，Read API 是 1.0000，不校准会让期末值和当前持仓差几百美元）
-    const k = now != null && pts[pts.length - 1].price ? now / pts[pts.length - 1].price : 1;
-    const last = pts[pts.length - 1].timestamp;
-    return ts => {
-      if (now != null && ts >= last - 86400) return now;   // 最近一天直接用现价，期末值与当前持仓一致
-      let p = pts[0].price; for (const x of pts) { if (x.timestamp > ts) break; p = x.price; } return p * k;
-    };
-  } catch (e) { console.warn(`[price history] ${cid}:${addr}: ${e.message}`); return () => now; }
 }
 
 // ── 借贷市场：配置（1 小时）+ 状态（60 秒），拼成 GraphQL 的 Market 格式 ──
@@ -463,65 +440,25 @@ async function mmApyHistory(kind, cid, addr, startTs) {
     .map(r => ({ x: r.timestamp, y: r.apy + (rewards.get(Math.floor(r.timestamp / 86400) * 86400) || 0) }));
 }
 
-// ── 持仓历史（期间 P&L 用）：逐个金库取历史，按时间桶对齐后合计 ──
-// 美元值 = 当时数量 × 当天价格（DefiLlama）；取不到历史价格时退回现价并记日志
-function mmBucket(ts, interval) {
-  const step = { HOUR: 3600, DAY: 86400, WEEK: 604800, MONTH: 2592000 }[interval] || 86400;
-  return Math.floor(ts / step) * step;
-}
-function mmSumSeries(seriesList, interval) {
-  const buckets = new Set(), maps = seriesList.map(s => {
-    const m = new Map();
-    for (const pt of s) { const b = mmBucket(pt.ts, interval); buckets.add(b); m.set(b, pt.usd); }
-    return m;
-  });
-  const sorted = [...buckets].sort((a, b) => a - b);
-  // 每个金库在自己没有数据点的桶里沿用上一个值（只在它出现之后）
-  return sorted.map(b => ({ x: b, y: maps.reduce((sum, m) => {
-    let last = null; for (const [k, v] of m) if (k <= b) last = v; return sum + (last || 0);
-  }, 0) }));
-}
-async function mmUserHistory(wallet, chainId, startTs, endTs, interval) {
-  const lookback = mmLookbackFor(startTs);
-  const v1 = (await mmPages(`/v0/vaults-v1/users/${wallet}/positions?active_only=false&limit=100`)).filter(p => p.chain_id === chainId);
-  const v2 = (await mmV2Rows(wallet)).filter(p => p.chain_id === chainId);
-  const mk = (await mmPages(`/v0/blue/users/${wallet}/positions?limit=100`)).filter(p => p.chain_id === chainId);
-  const vaultSeries = async (kind, p) => {
-    const v = await mmVaultDetail(kind, p.chain_id, p.vault_address);
-    const [asset, pxAt] = await Promise.all([mmAsset(p.chain_id, v.asset.address), mmPriceAt(p.chain_id, v.asset.address, startTs)]);
-    const rows = (await mmRest(`/v0/${kind}/${p.chain_id}:${p.vault_address}/users/${wallet}/position/history?lookback=${lookback}`)).data || [];
-    return rows.map(r => ({ ts: r.timestamp, usd: mmUnits(r.assets, asset.decimals) * (pxAt(r.timestamp) ?? 0) }));
-  };
-  const marketSeries = async p => {
-    const m = await mmMarket(p.chain_id, p.market_id);
-    const [rows, pxAt] = await Promise.all([
-      mmRest(`/v0/blue/markets/${p.chain_id}:${p.market_id}/users/${wallet}/position/history?lookback=${lookback}`).then(r => r.data || []),
-      mmPriceAt(p.chain_id, m.loanAsset.address, startTs),
-    ]);
-    const t = m._totals;   // shortcut: 份额按现在的份额价格折算（借贷市场份额价格变化很慢），以后有历史总量接口再换
-    return rows.map(r => ({ ts: r.timestamp, usd: mmUnits(mmToAssets(r.supply_shares, t.total_supply_assets, t.total_supply_shares, false), m.loanAsset.decimals) * (pxAt(r.timestamp) ?? 0) }));
-  };
-  const [s1, s2, s3] = await Promise.all([
-    Promise.all(v1.map(p => vaultSeries('vaults-v1', p))),
-    Promise.all(v2.map(p => vaultSeries('vaults-v2', p))),
-    Promise.all(mk.map(marketSeries)),
-  ]);
-  const win = s => mmSumSeries(s, interval).filter(p => p.x >= mmBucket(startTs, interval) && p.x <= endTs);
-  return { userByAddress: { historicalState: {
-    vaultsAssetsUsd: win(s1), vaultV2sAssetsUsd: win(s2), marketsSupplyAssetsUsd: win(s3),
-  } } };
-}
-
 // ── 某些时刻各金库的份额价格（资产数量 / 原始份额），给时间段收益算期初、期末持有数量用 ──
 // 持仓历史一天一个点（一年回看时一周一个点），取目标时刻前后两点线性插值。
 // 返回 [{ 金库地址小写: 份额价格 }, ...]，与 tsList 一一对应；查不到的金库不出现。
-async function mmSharePricesAt(wallet, tsList) {
+// 同一个钱包、同一组时刻缓存 1 小时；有金库没取到时这次照用，但不缓存，下次重取。
+function mmSharePricesAt(wallet, tsList) {
+  const key = `pps:${wallet}:${tsList.join(',')}`;
+  return mmMemo(key, MM_HOUR, async () => {
+    const { out, failed } = await _mmSharePricesAt(wallet, tsList);
+    if (failed) _mmCache.delete(key);
+    return out;
+  });
+}
+async function _mmSharePricesAt(wallet, tsList) {
   const lookback = mmLookbackFor(Math.min(...tsList));
   const rows = [
     ...(await mmPages(`/v0/vaults-v1/users/${wallet}/positions?active_only=false&limit=100`)).map(p => ['vaults-v1', p]),
     ...(await mmV2Rows(wallet)).map(p => ['vaults-v2', p]),
   ];
-  const out = tsList.map(() => ({}));
+  const out = tsList.map(() => ({})); let failed = 0;
   await Promise.all(rows.map(async ([kind, p]) => {
     try {
       const v = await mmVaultDetail(kind, p.chain_id, p.vault_address);
@@ -540,12 +477,12 @@ async function mmSharePricesAt(wallet, tsList) {
         else { const a = hist[after - 1], b = hist[after]; pps = a.pps + (b.pps - a.pps) * (ts - a.ts) / (b.ts - a.ts); }
         out[i][p.vault_address.toLowerCase()] = pps;
       });
-    } catch (e) { console.warn(`[pps] ${p.vault_address}: ${e.message}`); }
+    } catch (e) { failed++; console.warn(`[pps] ${p.vault_address}: ${e.message}`); }
   }));
-  return out;
+  return { out, failed };
 }
 
-// ── 交易流水：逐个金库取（包括已全部取出的金库），一次返回全部，翻页请求返回空 ──
+// ── 交易流水：逐个金库取（包括已全部取出的金库），一次返回全部 ──
 async function mmActivity(kind, cid, vaultAddr, wallet) {
   const out = []; let cursor = null;
   for (let i = 0; i < 20; i++) {
@@ -584,17 +521,12 @@ async function readGql(query, v = {}) {
     case 'GetUserMarketPositions':  return { marketPositions: { items: await mmMarketPositions(v.address) } };
     case 'GetUserVaultV2Positions': return { userByAddress: { vaultV2Positions: await mmV2Positions(v.address, v.chainId) } };
     case 'GetV2VaultAllocations':   return mmV2Allocations(v.chainId, v.address);
-    case 'GetVaults':               return { vaults: { items: [] } };   // 推荐页已在 Sprint 3.1 删除，数据没人用
     case 'GetCurators':             return { curators: { items: (await mmCurators()).map(c => ({
                                       name: c.name, verified: !!c.verified, addresses: (c.addresses || []).map(a => ({ address: a.curator_address })) })) } };
     case 'GetV1ApyHistory':         return { vaultByAddress: { historicalState: { netApy: await mmApyHistory('vaults-v1', v.chainId, v.address, v.startTs) } } };
     case 'GetV2ApyHistory':         return { vaultV2ByAddress: { historicalState: { avgNetApy: await mmApyHistory('vaults-v2', v.chainId, v.address, v.startTs) } } };
-    case 'GetUserPortfolioHistory': return mmUserHistory(v.address, v.chainId, v.startTs, v.endTs, v.interval);
-    case 'GetV1Transactions':       return { vaultV1Transactions: { pageInfo: {}, items: v.cursor ? [] : await mmTransactions('vaults-v1', v.address) } };
-    case 'GetV2Transactions': {
-      const all = v.skip ? [] : await mmTransactions('vaults-v2', v.address);
-      return { vaultV2transactions: { pageInfo: { countTotal: all.length, count: all.length }, items: all } };
-    }
+    case 'GetV1Transactions':       return { items: await mmTransactions('vaults-v1', v.address) };
+    case 'GetV2Transactions':       return { items: await mmTransactions('vaults-v2', v.address) };
     default: throw new Error(`Read API 模式不支持这个查询：${op || '（无查询名）'}`);
   }
 }

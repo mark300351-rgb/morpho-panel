@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """提交前检查 index.html（.githooks/pre-commit 自动运行；也可手动 python3 check.py）。有问题就退出码 1。"""
 import base64, hashlib, re, sys
+from html import unescape
 html = open('index.html', encoding='utf-8').read()
 emu = open('read-emulator.js', encoding='utf-8').read().strip()
 bad = []
@@ -43,8 +44,7 @@ funcs = set(re.findall(r'function\s+([\w$]+)\s*\(', html)) | set(re.findall(r'(?
 calls = set(re.findall(r'\bon(?:click|change|input|submit)="\s*([\w$]+)\(', html))
 bad += [f'按钮调用了不存在的函数 {f}()' for f in sorted(calls - funcs - {'if', 'event'})]
 ids = set(re.findall(r'\bid="([\w-]+)"', html)) | set(re.findall(r"\.id\s*=\s*'([\w-]+)'", html))
-OPTIONAL = {'recs-container'}   # 推荐区已从页面移除，代码见到没有就直接返回
-bad += [f'代码查找的 id "{x}" 不存在' for x in sorted(set(re.findall(r"getElementById\('([\w-]+)'\)", html)) - ids - OPTIONAL)]
+bad += [f'代码查找的 id "{x}" 不存在' for x in sorted(set(re.findall(r"getElementById\('([\w-]+)'\)", html)) - ids)]
 
 # 4. 三种语言的文案键必须一样，用到的键必须有定义
 marks = [m.start() for m in re.finditer(r"(?m)^  '(?:zh-CN|zh-TW|en)': \{", html)][:3]   # 主语言表在最前面
@@ -58,6 +58,15 @@ else:
         tabs.append(set(re.findall(r'(?:^|[,{\s])([A-Za-z_]\w*)\s*:', body)) - {'en'})
     for n, x in zip(('简体', '繁体', '英文'), tabs):
         bad += [f'{n}缺少文案 {k}' for k in sorted(set.union(*tabs) - x)]
+    # 占位符 {n} 三种语言要一致；HTML 里的初始文字要与简体文案一致
+    LIT = r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`"
+    text = [{k: re.sub(r'\\(.)', r'\1', v[1:-1]) for k, v in re.findall(rf'(?<!\w)(\w+):\s*({LIT})', html[s:e])} for s, e in zip(marks, ends)]
+    holes = lambda v: set(re.findall(r'\{(\w+)', v))
+    bad += [f'文案 {k} 的占位符三种语言不一致' for k in text[0] if len({frozenset(holes(x.get(k, ''))) for x in text}) > 1]
+    for tag, rest in re.findall(r'(<[a-z][^>]*data-i18n="\w+"[^>]*>)([^<]*)', html[html.index('<body'):html.index('<script', html.index('<body'))]):
+        k, attr = re.search(r'data-i18n="(\w+)"', tag).group(1), re.search(r'data-i18n-attr="([\w-]+)"', tag)
+        shown = re.search(rf'\s{attr.group(1)}="([^"]*)"', tag).group(1) if attr else rest
+        if unescape(shown) != text[0].get(k): bad.append(f'HTML 里 {k} 的初始文字与简体文案不一致')
     want = set(re.findall(r"(?<![\w.$])t\('(\w+)'", html)) | set(re.findall(r'data-i18n="(\w+)"', html))
     bad += [f'用到的文案 {k} 没有定义' for k in sorted(want - tabs[0])]
 
