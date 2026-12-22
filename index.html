@@ -9,7 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Morpho Monitor">
-<meta name="theme-color" content="#f7f3ee">
+<!-- 状态栏颜色。从主屏幕打开时 iOS 只在启动时读这里，等不到脚本改，所以深浅两种各写一个，按系统设置选 -->
+<meta name="theme-color" content="#f7f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1120" media="(prefers-color-scheme: dark)">
 <!-- Safari「添加到程序坞」/ Chrome 安装 App 读的是 manifest 里的 icons，
      不是下面的 apple-touch-icon。之前没有 manifest，而唯一的大图
      icon-512.png 还是个在 192 KiB 处被截断、连 IEND 都没有的坏文件，
@@ -9647,8 +9649,9 @@ function applyTheme(mode) {
   if (mode === 'auto') el.removeAttribute('data-theme');
   else el.setAttribute('data-theme', mode);
   // theme-color 要用「实际生效」的底色，否则 iOS 状态栏会和页面错开
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', effectiveDark(mode) ? '#0e1120' : '#f7f3ee');
+  // 跟随系统时两个各管各的；手动选了深色或浅色，两个都换成选的那种
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content',
+    (mode === 'auto' ? /dark/.test(m.media) : effectiveDark(mode)) ? '#0e1120' : '#f7f3ee'));
   document.querySelectorAll('#theme-menu [data-theme-set]').forEach(b => {
     const on = b.dataset.themeSet === mode;
     b.classList.toggle('is-on', on);
